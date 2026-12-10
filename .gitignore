@@ -1,0 +1,9 @@
+node_modules
+dist
+.astro
+.wrangler
+.DS_Store
+.superpowers
+tasks
+drafts/*
+!drafts/syntax-check/

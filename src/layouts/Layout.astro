@@ -39,6 +39,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <header class="site-header">
+      <div class="site-header__blur" aria-hidden="true">{Array.from({ length: 5 }, () => <span />)}</div>
       <button type="button" class="theme-toggle" aria-label="配色を切り替える">
         <svg class="theme-toggle__icon" viewBox="0 0 24 24" aria-hidden="true">
           <mask id="theme-toggle-mask">
@@ -73,6 +74,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
 </html>
 
 <style lang="scss">
+  @use 'sass:math';
   @use '../styles/variables' as *;
 
   // スクロールしても右上に残す。ヘッダーの帯は本文への操作を邪魔しないよう、ボタンだけがクリックを受ける
@@ -89,14 +91,62 @@ const url = new URL(Astro.url.pathname, Astro.site);
     pointer-events: none;
   }
 
+  // 本文が画面の上端に近づくと、ぼやけていく帯。値の根拠は tasks/design.md の「上端のぼかし」
+  // - 人はぼかしの差を比で感じるので、半径は帯の下端からの距離に対して倍々に増やす
+  // - 16px の文字は半径 1.5〜2px で読めなくなり始めるので、最初の 1 行はそれ以下に抑える
+  // - 切り替えボタンの下端 (上端から 52px) より上は、最大のまま一定にする
+  $blur-layers: 5; // Layout の span の数と合わせる
+  $blur-max: 12px;
+  // 1 層が現れきるまでの距離。5 層で 75px (本文の約 2.5 行) かけて、鮮明から最大までぼける
+  $blur-step: 0.9375rem;
+  // 上端からこの高さまでは、最大のまま一定にする (切り替えボタンの下端 52px の少し下まで)
+  $blur-plateau: 3.3125rem;
+  // 層を重ねると、半径は二乗の和の平方根になる。全層の合計が $blur-max になるよう、最初の層の半径を決める
+  $blur-base: math.div($blur-max, math.sqrt(math.div(math.pow(4, $blur-layers) - 1, 3)));
+
+  .site-header__blur {
+    position: absolute;
+    // 帯の高さは $blur-plateau + $blur-step x 層の数 (128px)。ヘッダーより下へはみ出す分を bottom で伸ばす
+    inset: 0 0 #{$header-height - $blur-plateau - $blur-step * $blur-layers};
+    z-index: -1;
+    // ぼかしに加えて、地の色へ薄く溶かす (上端で内容が途切れて見えるちらつきを隠す)。
+    // この要素には mask も filter も付けない (付けると中身が 1 枚の絵にまとめられ、後ろの本文をぼかせなくなる)
+    background: linear-gradient(
+      to top,
+      transparent,
+      color-mix(in srgb, var(--color-bg) 30%, transparent) #{$blur-step * $blur-layers}
+    );
+
+    > span {
+      position: absolute;
+      inset: 0;
+    }
+
+    @for $i from 1 through $blur-layers {
+      > span:nth-child(#{$i}) {
+        $radius: $blur-base * math.pow(2, $i - 1);
+        -webkit-backdrop-filter: blur($radius);
+        backdrop-filter: blur($radius);
+        mask-image: linear-gradient(to top, transparent #{$blur-step * ($i - 1)}, #000 #{$blur-step * $i});
+      }
+    }
+
+    // 透明な表現を減らす設定の端末では、ぼかさずに地の色で覆う
+    @media (prefers-reduced-transparency: reduce) {
+      background: linear-gradient(to top, transparent, var(--color-bg) #{$blur-step * 2});
+
+      > span {
+        display: none;
+      }
+    }
+  }
+
   .theme-toggle {
     display: grid;
     place-items: center;
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    // 狭い画面では本文の上に重なるので、地を付けて読めるようにする
-    background: var(--color-surface);
     pointer-events: auto;
 
     &:hover {

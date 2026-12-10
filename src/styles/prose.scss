@@ -368,7 +368,8 @@
 // 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
 .footnote-popover {
   position: absolute;
-  z-index: 10;
+  // 上端のぼかしの帯 (z-index: 20) より上
+  z-index: 30;
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border: 1px solid var(--color-border);

@@ -40,8 +40,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  // 目次のリンクで飛んだとき、見出しが画面の上端に貼り付かないようにする
-  scroll-padding-top: 1.5rem;
+  // 目次のリンクで飛んだとき、見出しが固定したヘッダーの下に来るようにする
+  scroll-padding-top: $header-height;
 }
 
 @media (prefers-reduced-motion: reduce) {

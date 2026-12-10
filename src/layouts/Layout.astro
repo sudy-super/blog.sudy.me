@@ -75,13 +75,18 @@ const url = new URL(Astro.url.pathname, Astro.site);
 <style lang="scss">
   @use '../styles/variables' as *;
 
+  // スクロールしても右上に残す。ヘッダーの帯は本文への操作を邪魔しないよう、ボタンだけがクリックを受ける
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    padding: 1.25rem $page-padding;
-    font-size: 0.8125rem;
+    height: $header-height;
+    padding: 0 $page-padding;
     color: var(--color-muted);
+    pointer-events: none;
   }
 
   .theme-toggle {
@@ -90,6 +95,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
+    // 狭い画面では本文の上に重なるので、地を付けて読めるようにする
+    background: var(--color-surface);
+    pointer-events: auto;
 
     &:hover {
       color: var(--color-text);

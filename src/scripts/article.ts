@@ -8,7 +8,8 @@ if (tocLinks.length) {
   const headings = tocLinks.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))!);
   const update = () => {
     // 画面の上端から少し下の線を越えた、最後の見出しが現在位置
-    const line = window.innerHeight * 0.25;
+    // 低い画面でも、目次のリンクで飛んだ先の見出し (上端から 4.5rem) を越えた扱いにする
+    const line = Math.max(window.innerHeight * 0.25, 120);
     let current = 0;
     headings.forEach((h, i) => {
       if (h.getBoundingClientRect().top <= line) current = i;

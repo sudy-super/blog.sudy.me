@@ -23,3 +23,58 @@ const { post } = Astro.props;
   </span>
   <span class="post-card__title">{post.title}</span>
 </a>
+
+<style lang="scss">
+  .post-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+  }
+
+  .post-card__image {
+    display: block;
+    width: 100%;
+    // 自分で指定した画像の縦横比が違っても、共有画像と同じ形に中央を切り出す
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+  }
+
+  .post-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
+  .post-card__draft {
+    padding: 0 0.5em;
+    border: 1px solid var(--color-accent);
+    border-radius: 3px;
+    font-size: 0.75rem;
+    color: var(--color-text);
+  }
+
+  .post-card__title {
+    margin-top: 0.25rem;
+    font-weight: 700;
+    line-height: 1.6;
+    // 長い題名は 3 行で切る
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .post-card:hover .post-card__title {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+</style>

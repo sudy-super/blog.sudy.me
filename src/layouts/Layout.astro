@@ -1,4 +1,6 @@
 ---
+import '../styles/global.scss';
+
 interface Props {
   title?: string;
   image?: string;
@@ -14,9 +16,16 @@ const url = new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // 描画の前に配色を決める。あとから決めると、暗い配色を選んだ人に明るい画面が一瞬見える
+      document.documentElement.dataset.theme =
+        localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
     <title>{pageTitle}</title>
     <link rel="canonical" href={url} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="alternate" type="application/rss+xml" title="blog | sudy" href="/rss.xml" />
     <meta property="og:title" content={title ?? 'blog | sudy'} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
@@ -26,15 +35,20 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap"
-    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" />
   </head>
   <body>
     <header class="site-header">
-      <a href="/rss.xml">RSS</a>
-      <button type="button" class="theme-toggle" aria-label="配色を切り替える"></button>
+      <a class="site-header__link" href="/rss.xml">RSS</a>
+      <button type="button" class="theme-toggle" aria-label="配色を切り替える">
+        <svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+        <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path>
+        </svg>
+      </button>
     </header>
     <main>
       <slot />
@@ -43,5 +57,91 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <a href="https://sudy.me/">sudy.me</a>
       <small>&copy; {new Date().getFullYear()} sudy</small>
     </footer>
+    <script>
+      import '../scripts/theme.ts';
+    </script>
   </body>
 </html>
+
+<style lang="scss">
+  @use '../styles/variables' as *;
+
+  .site-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem $page-padding;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .site-header__link {
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+
+    &:hover {
+      color: var(--color-text);
+    }
+
+    svg {
+      width: 1.125rem;
+      height: 1.125rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  // 押すと切り替わる先の配色を印で示す (明るいときは月、暗いときは太陽)
+  .theme-toggle__sun {
+    display: none;
+  }
+
+  :global([data-theme='dark']) {
+    .theme-toggle__sun {
+      display: block;
+    }
+
+    .theme-toggle__moon {
+      display: none;
+    }
+  }
+
+  .site-footer {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin-top: 5rem;
+    padding: 2rem $page-padding 2.5rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+
+    a {
+      text-decoration: none;
+
+      &:hover {
+        color: var(--color-text);
+      }
+    }
+
+    small {
+      font-size: inherit;
+    }
+  }
+</style>

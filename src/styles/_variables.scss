@@ -1,0 +1,17 @@
+// 幅と切り替え点。色は global.scss の CSS カスタムプロパティで持つ (明暗で差し替えるため)
+$content-width: 42.5rem; // 680px
+$toc-width: 15rem;
+$layout-gap: 4rem;
+$page-padding: 1.25rem;
+$wide-width: 67.5rem; // 一覧の最大幅 (1080px)
+
+// 目次を消す幅 (本文 + 目次 + 余白が収まらなくなる手前)
+$toc-breakpoint: 64rem;
+
+$font-sans: 'Noto Sans JP', sans-serif;
+$font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+@mixin focus-ring {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

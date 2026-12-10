@@ -1,0 +1,368 @@
+@use 'variables' as *;
+
+// Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する
+.prose {
+  > :first-child {
+    margin-top: 0;
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote,
+  details,
+  pre,
+  .table-scroll,
+  .link-card,
+  .katex-display {
+    margin: 1.5rem 0;
+  }
+
+  h2,
+  h3,
+  h4 {
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  h2 {
+    margin: 3.5rem 0 1.5rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 1.375rem;
+  }
+
+  h3 {
+    margin: 2.5rem 0 1rem;
+    font-size: 1.1875rem;
+  }
+
+  h4 {
+    margin: 2rem 0 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  a {
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5em;
+
+    ul,
+    ol {
+      margin: 0.25rem 0;
+    }
+  }
+
+  li + li {
+    margin-top: 0.25rem;
+  }
+
+  blockquote {
+    margin-inline: 0;
+    padding: 0.25rem 0 0.25rem 1.25rem;
+    border-left: 3px solid var(--color-border);
+    color: var(--color-muted);
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  hr {
+    margin: 3rem 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  // 画像のすぐ次の行に書いた斜体を、説明文として出す (`<img><br><em>` の並びになる)
+  img {
+    display: block;
+    margin-inline: auto;
+    border-radius: 4px;
+  }
+
+  img + br {
+    display: none;
+  }
+
+  img + br + em {
+    display: block;
+    margin-top: 0.75rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-style: normal;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+
+  // --- コード
+  code {
+    font-family: $font-mono;
+    font-size: 0.875em;
+    letter-spacing: 0;
+  }
+
+  :not(pre) > code {
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    background: var(--color-code-bg);
+  }
+
+  .code-block {
+    position: relative;
+    margin: 1.5rem 0;
+
+    pre {
+      margin: 0;
+    }
+  }
+
+  pre {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    line-height: 1.7;
+    // 長い行は、ページではなくこの枠の中で横に動かす
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+
+  // Shiki は色を変数だけで出す (defaultColor: false)。どちらの配色を使うかはここで決める
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-light);
+  }
+
+  .astro-code {
+    background: var(--color-code-bg);
+  }
+
+  .copy-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    // 普段は隠し、コードにマウスを載せたときとキーボードで選んだときに出す
+    opacity: 0;
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .code-block:hover .copy-button,
+  .copy-button:focus-visible {
+    opacity: 1;
+  }
+
+  // タッチの端末にはマウスを載せる操作がないので、常に出す
+  @media (hover: none) {
+    .copy-button {
+      opacity: 1;
+    }
+  }
+
+  // --- 表
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    // 表の中では語の途中で折り返さず、収まらない分は枠の中で横に動かす
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--color-border);
+  }
+
+  th {
+    background: var(--color-code-bg);
+    font-weight: 700;
+  }
+
+  // --- 数式
+  .katex {
+    font-size: 1.1em;
+  }
+
+  .katex-display {
+    padding: 0.25rem 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  // --- 折りたたみ
+  details {
+    padding: 0.75rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+
+    > :last-child {
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  // --- リンクカード
+  .link-card {
+    display: flex;
+    min-height: 7.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    overflow: hidden;
+    text-decoration: none;
+    line-height: 1.6;
+
+    &:hover {
+      border-color: var(--color-muted);
+    }
+  }
+
+  .link-card__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .link-card__title,
+  .link-card__description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .link-card__title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    -webkit-line-clamp: 2;
+  }
+
+  .link-card__description {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    -webkit-line-clamp: 2;
+  }
+
+  .link-card__site {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+
+  .link-card__image {
+    flex: none;
+    width: 14.25rem;
+    max-width: 38%;
+    margin: 0;
+    border-radius: 0;
+    border-left: 1px solid var(--color-border);
+    object-fit: cover;
+  }
+
+  // --- 脚注
+  [data-footnote-ref] {
+    padding: 0 0.15em;
+    text-decoration: none;
+    font-weight: 700;
+
+    &::before {
+      content: '[';
+    }
+
+    &::after {
+      content: ']';
+    }
+  }
+
+  .footnotes {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.875rem;
+    color: var(--color-muted);
+
+    h2 {
+      // 見出しは読み上げにだけ伝える
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    p {
+      margin: 0.5rem 0;
+    }
+
+    [data-footnote-backref] {
+      text-decoration: none;
+    }
+  }
+}
+
+[data-theme='dark'] .prose {
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark);
+  }
+}
+
+// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
+.footnote-popover {
+  position: absolute;
+  z-index: 10;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  font-size: 0.875rem;
+  line-height: 1.7;
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    text-decoration-color: var(--color-accent);
+  }
+
+  [data-footnote-backref] {
+    display: none;
+  }
+}

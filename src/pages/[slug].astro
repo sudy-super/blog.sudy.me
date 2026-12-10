@@ -2,6 +2,7 @@
 import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import 'katex/dist/katex.min.css';
+import '../styles/prose.scss';
 import Layout from '../layouts/Layout.astro';
 import { formatDate, getPosts, ogPath, type Post } from '../lib/posts';
 
@@ -15,7 +16,8 @@ interface Props {
 
 const { post } = Astro.props;
 const { Content, headings } = await render(post.entry);
-const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+// 脚注の見出し (id="footnote-label") は目次に出さない
+const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : ogPath(post.slug);
 ---
 
@@ -26,16 +28,41 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
         <h1>{post.title}</h1>
         <p class="article__dates">
           {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
-          {post.updated && <span>更新 <time datetime={formatDate(post.updated)}>{formatDate(post.updated)}</time></span>}
-          {post.draft && <span>下書き</span>}
+          {
+            post.updated && (
+              <span>
+                更新 <time datetime={formatDate(post.updated)}>{formatDate(post.updated)}</time>
+              </span>
+            )
+          }
+          {post.draft && <span class="article__draft">下書き</span>}
         </p>
       </header>
       <div class="prose">
         <Content />
       </div>
       <footer class="article__footer">
-        <a class="article__home" href="/">sudy</a>
-        <button type="button" class="share-button">シェア</button>
+        <a class="article__action" href="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10.5 12 4l8 6.5V20H4z"></path>
+            <path d="M10 20v-6h4v6"></path>
+          </svg>
+          sudy
+        </a>
+        <div class="share">
+          <button type="button" class="article__action share__button" aria-expanded="false" aria-controls="share-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V3"></path>
+              <path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path>
+              <path d="M5 12v8h14v-8"></path>
+            </svg>
+            シェア
+          </button>
+          <div class="share__menu" id="share-menu" hidden>
+            <button type="button" class="share__item" data-share="copy">リンクをコピー</button>
+            <a class="share__item" data-share="x" target="_blank" rel="noopener noreferrer">X に投稿</a>
+          </div>
+        </div>
       </footer>
     </article>
     {
@@ -43,7 +70,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
         <nav class="toc" aria-label="目次">
           <ol>
             {toc.map((h) => (
-              <li class={`toc__item toc__item--${h.depth}`}>
+              <li class:list={['toc__item', { 'toc__item--sub': h.depth === 3 }]}>
                 <a href={`#${h.slug}`}>{h.text}</a>
               </li>
             ))}
@@ -52,4 +79,175 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       )
     }
   </div>
+  <script>
+    import '../scripts/article.ts';
+  </script>
 </Layout>
+
+<style lang="scss">
+  @use '../styles/variables' as *;
+
+  .article-layout {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: $layout-gap;
+    margin-top: 1.5rem;
+  }
+
+  .article {
+    flex: none;
+    width: 100%;
+    max-width: $content-width;
+    // 長いコードや表が、flex の子である本文の列を押し広げないようにする
+    min-width: 0;
+  }
+
+  .article__header {
+    margin-bottom: 3rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.875rem;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  .article__dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 1rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .article__draft {
+    padding: 0 0.5em;
+    border: 1px solid var(--color-accent);
+    border-radius: 3px;
+    color: var(--color-text);
+  }
+
+  .article__footer {
+    display: flex;
+    gap: 2.5rem;
+    margin-top: 5rem;
+  }
+
+  .article__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-text);
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .share {
+    position: relative;
+  }
+
+  .share__menu {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 11rem;
+    padding: 0.375rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .share__item {
+    padding: 0.375rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--color-code-bg);
+    }
+  }
+
+  .toc {
+    flex: none;
+    width: $toc-width;
+    position: sticky;
+    top: 1.5rem;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-left: 1px solid var(--color-border);
+    }
+
+    a {
+      display: block;
+      // 現在位置の印 (左の線) を、目次全体の線に重ねる
+      margin-left: -1px;
+      padding: 0.3rem 0 0.3rem 1rem;
+      border-left: 2px solid transparent;
+      color: var(--color-muted);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--color-text);
+      }
+
+      &[aria-current='true'] {
+        border-left-color: var(--color-accent);
+        color: var(--color-text);
+        font-weight: 700;
+      }
+    }
+  }
+
+  .toc__item--sub a {
+    padding-left: 2rem;
+  }
+
+  // 本文と目次が並ばない幅では、目次を出さない
+  @media (max-width: #{$toc-breakpoint - 0.0625rem}) {
+    .toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 37.5rem) {
+    .article__header h1 {
+      font-size: 1.5rem;
+    }
+  }
+</style>

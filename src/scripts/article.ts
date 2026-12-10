@@ -1,0 +1,152 @@
+// 記事のページの動き: 目次の強調、コードのコピー、表の横スクロール、注釈の吹き出し、シェア
+
+const prose = document.querySelector<HTMLElement>('.prose')!;
+
+// --- 目次: いま読んでいる見出しを強調する
+const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+if (tocLinks.length) {
+  const headings = tocLinks.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))!);
+  const update = () => {
+    // 画面の上端から少し下の線を越えた、最後の見出しが現在位置
+    const line = window.innerHeight * 0.25;
+    let current = 0;
+    headings.forEach((h, i) => {
+      if (h.getBoundingClientRect().top <= line) current = i;
+    });
+    // ページの末尾まで来たら、短い最後の節でも最後の見出しを現在位置にする
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = headings.length - 1;
+    tocLinks.forEach((a, i) => (i === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  };
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      update();
+    });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  update();
+}
+
+// --- コード: 右上にコピーのボタンを足す
+for (const pre of prose.querySelectorAll<HTMLPreElement>('pre')) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'code-block';
+  pre.replaceWith(wrapper);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy-button';
+  button.textContent = 'コピー';
+  button.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(pre.querySelector('code')!.innerText);
+    button.textContent = 'コピーしました';
+    setTimeout(() => (button.textContent = 'コピー'), 2000);
+  });
+  wrapper.append(pre, button);
+}
+
+// --- 表: 列が多くても、ページではなく表の枠の中で横に動かす
+for (const table of prose.querySelectorAll('table')) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'table-scroll';
+  // キーボードでも横に動かせるようにする
+  wrapper.tabIndex = 0;
+  table.replaceWith(wrapper);
+  wrapper.append(table);
+}
+
+// --- 注釈: 番号にマウスを載せる、フォーカスする、タップすると、注釈の文章を出す
+const popover = document.createElement('div');
+popover.className = 'footnote-popover';
+popover.setAttribute('role', 'tooltip');
+popover.hidden = true;
+document.body.append(popover);
+let shownFor: HTMLElement | null = null;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showFootnote(ref: HTMLAnchorElement) {
+  clearTimeout(hideTimer);
+  if (shownFor === ref) return;
+  const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
+  if (!note) return;
+  popover.innerHTML = note.innerHTML;
+  popover.hidden = false;
+  shownFor = ref;
+
+  // 番号の下に出す。右端からはみ出す分は左へ寄せ、下に収まらなければ番号の上に出す
+  const rect = ref.getBoundingClientRect();
+  const margin = 16;
+  const left = Math.max(margin, Math.min(rect.left, window.innerWidth - popover.offsetWidth - margin));
+  const below = rect.bottom + 8;
+  const top = below + popover.offsetHeight > window.innerHeight ? rect.top - popover.offsetHeight - 8 : below;
+  popover.style.left = `${left + window.scrollX}px`;
+  popover.style.top = `${top + window.scrollY}px`;
+}
+
+function hideFootnote() {
+  popover.hidden = true;
+  shownFor = null;
+}
+
+// マウスを番号から吹き出しへ移す間に消えないよう、少し待ってから消す
+const hideSoon = () => (hideTimer = setTimeout(hideFootnote, 150));
+
+for (const ref of prose.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')) {
+  ref.addEventListener('mouseenter', () => showFootnote(ref));
+  ref.addEventListener('mouseleave', hideSoon);
+  ref.addEventListener('focus', () => showFootnote(ref));
+  ref.addEventListener('blur', hideSoon);
+  // タッチの端末では、1 回目のタップで吹き出しを出し、ページ末尾へは飛ばない
+  ref.addEventListener('click', (event) => {
+    if (!matchMedia('(hover: none)').matches) return;
+    event.preventDefault();
+    if (shownFor === ref) hideFootnote();
+    else showFootnote(ref);
+  });
+}
+popover.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+popover.addEventListener('mouseleave', hideSoon);
+
+// --- シェア
+const shareButton = document.querySelector<HTMLButtonElement>('.share__button')!;
+const shareMenu = document.querySelector<HTMLElement>('.share__menu')!;
+const copyItem = shareMenu.querySelector<HTMLButtonElement>('[data-share="copy"]')!;
+const xItem = shareMenu.querySelector<HTMLAnchorElement>('[data-share="x"]')!;
+
+const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href;
+const title = document.querySelector('.article__header h1')!.textContent!;
+xItem.href = `https://x.com/intent/post?${new URLSearchParams({ text: title, url: canonical })}`;
+
+function setShareMenu(open: boolean) {
+  shareMenu.hidden = !open;
+  shareButton.setAttribute('aria-expanded', String(open));
+}
+
+shareButton.addEventListener('click', () => setShareMenu(shareMenu.hasAttribute('hidden')));
+copyItem.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(canonical);
+  copyItem.textContent = 'コピーしました';
+  setTimeout(() => {
+    copyItem.textContent = 'リンクをコピー';
+    setShareMenu(false);
+  }, 1200);
+});
+xItem.addEventListener('click', () => setShareMenu(false));
+
+// --- 開いているものを、外側のクリックと Esc で閉じる
+document.addEventListener('click', (event) => {
+  const target = event.target as Node;
+  if (!shareButton.contains(target) && !shareMenu.contains(target)) setShareMenu(false);
+  if (shownFor && !shownFor.contains(target) && !popover.contains(target)) hideFootnote();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (!shareMenu.hasAttribute('hidden')) {
+    setShareMenu(false);
+    shareButton.focus();
+  }
+  hideFootnote();
+});

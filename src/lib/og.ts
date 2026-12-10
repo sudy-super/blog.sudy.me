@@ -17,7 +17,7 @@ const read = (file: string) => fs.readFile(file);
 // フォントの読み込みは重い (1.6 MB) ので、ビルドの間に 1 回だけ行う。japanese のファイルは英数字も含む
 const assets = Promise.all([
   read('node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff'),
-  read('public/favicon.svg'),
+  read('src/assets/avatar.jpg'),
 ]);
 
 type Node = { type: string; props: Record<string, unknown> };
@@ -27,8 +27,8 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown, pr
 });
 
 export async function renderOgImage(title: string): Promise<Buffer> {
-  const [font, favicon] = await assets;
-  const icon = `data:image/svg+xml;base64,${favicon.toString('base64')}`;
+  const [font, avatar] = await assets;
+  const icon = `data:image/jpeg;base64,${avatar.toString('base64')}`;
 
   const tree = el(
     'div',
@@ -61,7 +61,7 @@ export async function renderOgImage(title: string): Promise<Buffer> {
         title,
       ),
       el('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
-        el('img', {}, undefined, { src: icon, width: 56, height: 56 }),
+        el('img', { borderRadius: '50%' }, undefined, { src: icon, width: 64, height: 64 }),
         el('div', { fontSize: 30, color: MUTED }, 'blog.sudy.me'),
       ]),
     ],

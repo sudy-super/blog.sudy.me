@@ -9,9 +9,13 @@ export default defineConfig({
   site: 'https://blog.sudy.me',
   trailingSlash: 'always',
   integrations: [sitemap()],
+  devToolbar: { enabled: false },
   markdown: {
     processor: satteri({
-      features: { math: true },
+      features: {
+        math: true,
+        gfm: { footnotes: { label: '注釈', backLabel: '本文の {reference} へ戻る' } },
+      },
       // linkCardPlugin を先に置く: 改行の処理より前に、URL だけの段落を見分ける
       mdastPlugins: [linkCardPlugin, mathPlugin, breaksPlugin],
     }),

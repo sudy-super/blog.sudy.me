@@ -7,3 +7,4 @@ dist
 tasks
 drafts/*
 !drafts/syntax-check/
+.playwright-mcp

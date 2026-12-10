@@ -8,3 +8,16 @@ import Layout from '../layouts/Layout.astro';
     <p><a href="/">記事の一覧へ</a></p>
   </div>
 </Layout>
+
+<style lang="scss">
+  @use '../styles/variables' as *;
+
+  .not-found {
+    max-width: $content-width;
+    margin: 4rem auto;
+
+    h1 {
+      font-size: 1.5rem;
+    }
+  }
+</style>

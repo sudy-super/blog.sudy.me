@@ -33,6 +33,9 @@ if (tocLinks.length) {
 }
 
 // --- コード: 右上にコピーのボタンを足す
+const COPY_ICONS =
+  '<svg class="copy-button__copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>' +
+  '<svg class="copy-button__done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 for (const pre of prose.querySelectorAll<HTMLPreElement>('pre')) {
   const wrapper = document.createElement('div');
   wrapper.className = 'code-block';
@@ -40,11 +43,17 @@ for (const pre of prose.querySelectorAll<HTMLPreElement>('pre')) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'copy-button';
-  button.textContent = 'コピー';
+  button.setAttribute('aria-label', 'コードをコピー');
+  button.innerHTML = COPY_ICONS;
   button.addEventListener('click', async () => {
     await navigator.clipboard.writeText(pre.querySelector('code')!.innerText);
-    button.textContent = 'コピーしました';
-    setTimeout(() => (button.textContent = 'コピー'), 2000);
+    // 絵をチェックの印に替えて、写したことを伝える
+    button.dataset.copied = '';
+    button.setAttribute('aria-label', 'コピーしました');
+    setTimeout(() => {
+      delete button.dataset.copied;
+      button.setAttribute('aria-label', 'コードをコピー');
+    }, 2000);
   });
   wrapper.append(pre, button);
 }

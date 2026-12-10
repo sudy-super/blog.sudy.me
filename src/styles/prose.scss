@@ -167,16 +167,34 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    padding: 0.15rem 0.625rem;
-    border-radius: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.375rem;
     background: rgb(255 255 255 / 10%);
-    font-size: 0.75rem;
     color: var(--color-code-text);
     // 普段は隠し、コードにマウスを載せたときとキーボードで選んだときに出す
     opacity: 0;
 
     &:hover {
       background: rgb(255 255 255 / 18%);
+    }
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    // 写した直後だけ、紙の絵をチェックの印に替える
+    &:not([data-copied]) .copy-button__done,
+    &[data-copied] .copy-button__copy {
+      display: none;
     }
   }
 

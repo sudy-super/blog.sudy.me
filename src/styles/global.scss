@@ -9,6 +9,8 @@
   --color-code-bg: #f3f3ee;
   // アイコンの髪と瞳の青。文字には使わず、線と印にだけ使う
   --color-accent: #3b82c4;
+  // 差し色を背景になじませた色。目次の線と、読んでいない項目の丸に使う
+  --color-accent-dim: color-mix(in srgb, var(--color-accent) 40%, var(--color-bg));
   color-scheme: light;
 }
 

@@ -1,6 +1,7 @@
 @use 'variables' as *;
 
-// Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する
+// Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する。
+// 区切りは枠線ではなく、余白と面の色の差で付ける
 .prose {
   > :first-child {
     margin-top: 0;
@@ -21,34 +22,33 @@
   h2,
   h3,
   h4 {
+    font-weight: 700;
     line-height: 1.5;
-    letter-spacing: 0.04em;
+    letter-spacing: -0.01em;
   }
 
   h2 {
-    margin: 3.5rem 0 1.5rem;
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--color-border);
-    font-size: 1.375rem;
+    margin: 4rem 0 1.25rem;
+    font-size: 1.5rem;
   }
 
   h3 {
-    margin: 2.5rem 0 1rem;
+    margin: 2.75rem 0 1rem;
     font-size: 1.1875rem;
   }
 
   h4 {
     margin: 2rem 0 0.75rem;
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
 
   a {
-    text-decoration-color: var(--color-accent);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
+    color: var(--color-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
 
     &:hover {
-      text-decoration-color: currentColor;
+      text-decoration-thickness: 2px;
     }
   }
 
@@ -66,10 +66,14 @@
     margin-top: 0.25rem;
   }
 
+  li::marker {
+    color: var(--color-muted);
+  }
+
   blockquote {
     margin-inline: 0;
-    padding: 0.25rem 0 0.25rem 1.25rem;
-    border-left: 3px solid var(--color-border);
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--color-border);
     color: var(--color-muted);
 
     > :first-child {
@@ -82,7 +86,7 @@
   }
 
   hr {
-    margin: 3rem 0;
+    margin: 3.5rem 0;
     border: 0;
     border-top: 1px solid var(--color-border);
   }
@@ -91,7 +95,7 @@
   img {
     display: block;
     margin-inline: auto;
-    border-radius: 4px;
+    border-radius: 0.5rem;
   }
 
   img + br {
@@ -112,13 +116,12 @@
   code {
     font-family: $font-mono;
     font-size: 0.875em;
-    letter-spacing: 0;
   }
 
   :not(pre) > code {
     padding: 0.15em 0.4em;
-    border-radius: 4px;
-    background: var(--color-code-bg);
+    border-radius: 0.25rem;
+    background: var(--color-surface);
   }
 
   .code-block {
@@ -131,40 +134,37 @@
   }
 
   pre {
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
-    line-height: 1.7;
+    padding: 1.125rem 1.25rem;
+    border-radius: 0.5rem;
+    background: var(--color-code-bg);
+    color: var(--color-code-text);
+    font-size: 0.9375rem;
+    line-height: 1.75;
     // 長い行は、ページではなくこの枠の中で横に動かす
     overflow-x: auto;
     overflow-wrap: normal;
   }
 
-  // Shiki は色を変数だけで出す (defaultColor: false)。どちらの配色を使うかはここで決める
-  .astro-code,
+  // Shiki は色を変数だけで出す (defaultColor: false)。コードブロックは明暗どちらでも暗い地なので、
+  // 常に暗い配色用の色を使う
   .astro-code span {
-    color: var(--shiki-light);
-  }
-
-  .astro-code {
-    background: var(--color-code-bg);
+    color: var(--shiki-dark);
   }
 
   .copy-button {
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    padding: 0.1rem 0.6rem;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-    background: var(--color-surface);
+    padding: 0.15rem 0.625rem;
+    border-radius: 0.25rem;
+    background: rgb(255 255 255 / 10%);
     font-size: 0.75rem;
-    color: var(--color-muted);
+    color: var(--color-code-text);
     // 普段は隠し、コードにマウスを載せたときとキーボードで選んだときに出す
     opacity: 0;
 
     &:hover {
-      color: var(--color-text);
+      background: rgb(255 255 255 / 18%);
     }
   }
 
@@ -180,7 +180,7 @@
     }
   }
 
-  // --- 表
+  // --- 表。縦の線は引かず、行の下の線だけで区切る
   .table-scroll {
     overflow-x: auto;
   }
@@ -196,13 +196,14 @@
 
   th,
   td {
-    padding: 0.5rem 0.875rem;
-    border: 1px solid var(--color-border);
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--color-border);
   }
 
   th {
-    background: var(--color-code-bg);
+    font-size: 0.8125rem;
     font-weight: 700;
+    color: var(--color-muted);
   }
 
   // --- 数式
@@ -219,8 +220,8 @@
   // --- 折りたたみ
   details {
     padding: 0.75rem 1.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: 0.5rem;
+    background: var(--color-surface);
 
     > :last-child {
       margin-bottom: 0.5rem;
@@ -237,14 +238,15 @@
     display: flex;
     min-height: 7.5rem;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: var(--color-surface);
+    border-radius: 0.5rem;
+    background: var(--color-raised);
     overflow: hidden;
+    color: var(--color-text);
     text-decoration: none;
     line-height: 1.6;
 
     &:hover {
-      border-color: var(--color-muted);
+      border-color: var(--color-accent-dim);
     }
   }
 
@@ -288,7 +290,6 @@
     max-width: 38%;
     margin: 0;
     border-radius: 0;
-    border-left: 1px solid var(--color-border);
     object-fit: cover;
   }
 
@@ -334,13 +335,6 @@
   }
 }
 
-[data-theme='dark'] .prose {
-  .astro-code,
-  .astro-code span {
-    color: var(--shiki-dark);
-  }
-}
-
 // 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
 .footnote-popover {
   position: absolute;
@@ -348,9 +342,9 @@
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  border-radius: 0.5rem;
+  background: var(--color-raised);
+  box-shadow: 0 8px 24px rgb(15 20 29 / 12%);
   font-size: 0.875rem;
   line-height: 1.7;
 
@@ -359,7 +353,7 @@
   }
 
   a {
-    text-decoration-color: var(--color-accent);
+    color: var(--color-accent);
   }
 
   [data-footnote-backref] {

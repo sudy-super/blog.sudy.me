@@ -1,27 +1,33 @@
 @use 'variables' as *;
 
+// 配色は青みの無彩色でそろえる。黄みや赤みは足さない
 :root {
-  --color-bg: #fbfbf8;
-  --color-surface: #ffffff;
-  --color-text: #1f2328;
-  --color-muted: #6b7280;
-  --color-border: #e5e5e0;
-  --color-code-bg: #f3f3ee;
-  // アイコンの髪と瞳の青。文字には使わず、線と印にだけ使う
-  --color-accent: #3b82c4;
-  // 差し色を背景になじませた色。目次の線と、読んでいない項目の丸に使う
-  --color-accent-dim: color-mix(in srgb, var(--color-accent) 40%, var(--color-bg));
+  --color-bg: #fafbfd;
+  // 囲みの面 (目次、折りたたみ、インラインのコード、表の見出し)
+  --color-surface: #f0f3f8;
+  // 地より明るい面 (リンクカード、吹き出し、メニュー)
+  --color-raised: #ffffff;
+  --color-text: #172238;
+  --color-muted: #5b6880;
+  --color-border: #dde3ec;
+  // アイコンの髪と瞳の青
+  --color-accent: #2862c8;
+  --color-accent-dim: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
+  // コードブロックは明暗どちらの配色でも暗い地にする
+  --color-code-bg: #1b2333;
+  --color-code-text: #e1e6ef;
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --color-bg: #16181c;
-  --color-surface: #1e2126;
-  --color-text: #e6e6e3;
-  --color-muted: #9aa0a6;
-  --color-border: #2e3238;
-  --color-code-bg: #1e2126;
-  --color-accent: #7cc4f0;
+  --color-bg: #0f141d;
+  --color-surface: #18202d;
+  --color-raised: #1c2534;
+  --color-text: #e3e8f1;
+  --color-muted: #93a0b5;
+  --color-border: #263042;
+  --color-accent: #6eb1ff;
+  --color-code-bg: #161d2a;
   color-scheme: dark;
 }
 
@@ -52,9 +58,8 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: $font-sans;
-  font-size: 1.0625rem;
-  line-height: 1.9;
-  letter-spacing: 0.03em;
+  font-size: 1rem;
+  line-height: 1.85;
   line-break: strict;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
@@ -81,7 +86,6 @@ img {
 
 button {
   font: inherit;
-  letter-spacing: inherit;
   color: inherit;
   background: none;
   border: 0;

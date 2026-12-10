@@ -5,11 +5,10 @@ import satori from 'satori';
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-// 色は src/styles の明るい配色と合わせる
-const BACKGROUND = '#fbfbf8';
-const TEXT = '#1f2328';
-const MUTED = '#6b7280';
-const BORDER = '#e5e7eb';
+// 色は src/styles/global.scss の明るい配色と合わせる
+const BACKGROUND = '#fafbfd';
+const TEXT = '#172238';
+const MUTED = '#5b6880';
 
 // import.meta.url は使えない (ビルド後は dist 内のチャンクを指す)。npm の各コマンドはリポジトリの直下で動く
 const read = (file: string) => fs.readFile(file);
@@ -42,7 +41,6 @@ export async function renderOgImage(title: string): Promise<Buffer> {
       justifyContent: 'space-between',
       padding: '72px 80px 64px',
       background: BACKGROUND,
-      borderBottom: `16px solid ${BORDER}`,
       fontFamily: 'Noto Sans JP',
       fontWeight: 700,
     },
@@ -52,7 +50,8 @@ export async function renderOgImage(title: string): Promise<Buffer> {
         {
           display: 'block',
           fontSize: 60,
-          lineHeight: 1.45,
+          lineHeight: 1.4,
+          letterSpacing: '-0.02em',
           color: TEXT,
           wordBreak: 'break-word',
           // 4 行を超える分は省略記号にする

@@ -37,33 +37,36 @@ const { post } = Astro.props;
     // 自分で指定した画像の縦横比が違っても、共有画像と同じ形に中央を切り出す
     aspect-ratio: 1200 / 630;
     object-fit: cover;
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: 0.625rem;
     background: var(--color-surface);
+    // 白い画像が地と溶けないよう、ごく薄い輪郭を内側に引く
+    outline: 1px solid var(--color-border);
+    outline-offset: -1px;
   }
 
   .post-card__meta {
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    margin-top: 0.75rem;
+    margin-top: 0.875rem;
     font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--color-muted);
   }
 
   .post-card__draft {
-    padding: 0 0.5em;
-    border: 1px solid var(--color-accent);
-    border-radius: 3px;
+    padding: 0 0.625em;
+    border-radius: 999px;
+    background: var(--color-surface);
     font-size: 0.75rem;
-    color: var(--color-text);
   }
 
   .post-card__title {
     margin-top: 0.25rem;
+    font-size: 1.0625rem;
     font-weight: 700;
-    line-height: 1.6;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
     // 長い題名は 3 行で切る
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -72,9 +75,6 @@ const { post } = Astro.props;
   }
 
   .post-card:hover .post-card__title {
-    text-decoration: underline;
-    text-decoration-color: var(--color-accent);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
+    color: var(--color-accent);
   }
 </style>

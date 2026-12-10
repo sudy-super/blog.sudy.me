@@ -1,0 +1,10 @@
+{
+  "name": "blog-sudy-me",
+  // UTC での日付。実行環境より先の日付は拒否される
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist",
+    // 存在しない URL には dist/404.html を 404 で返す
+    "not_found_handling": "404-page"
+  }
+}

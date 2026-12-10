@@ -1,7 +1,7 @@
 @use 'variables' as *;
 
 // Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する。
-// 区切りは枠線ではなく、余白と面の色の差で付ける
+// 囲みは枠線ではなく面の色の差で付ける。線を引くのは、大きい見出しの下と表の行だけ
 .prose {
   > :first-child {
     margin-top: 0;
@@ -28,7 +28,9 @@
   }
 
   h2 {
-    margin: 4rem 0 1.25rem;
+    margin: 4rem 0 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
     font-size: 1.5rem;
   }
 

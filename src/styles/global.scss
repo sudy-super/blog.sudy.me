@@ -93,6 +93,14 @@ button {
   cursor: pointer;
 }
 
+// 配色の切り替え (src/scripts/theme.ts)。既定の動き (古い画面と新しい画面を重ねて薄く入れ替える) を止め、
+// 古い画面はそのまま置いて、その上に新しい画面を円く広げる
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

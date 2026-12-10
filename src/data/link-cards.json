@@ -1,0 +1,9 @@
+{
+  "https://docs.astro.build/en/getting-started/": {
+    "url": "https://docs.astro.build/en/getting-started/",
+    "title": "Getting started",
+    "description": "Guides, resources, and API references to help you build with Astro — the web framework for content-driven websites.",
+    "image": "https://docs.astro.build/open-graph/en/getting-started.webp",
+    "site": "docs.astro.build"
+  }
+}

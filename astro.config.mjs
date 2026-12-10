@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
+import { linkCardPlugin } from './src/lib/link-card.ts';
 import { breaksPlugin, mathPlugin } from './src/lib/markdown.ts';
 
 export default defineConfig({
@@ -11,7 +12,8 @@ export default defineConfig({
   markdown: {
     processor: satteri({
       features: { math: true },
-      mdastPlugins: [mathPlugin, breaksPlugin],
+      // linkCardPlugin を先に置く: 改行の処理より前に、URL だけの段落を見分ける
+      mdastPlugins: [linkCardPlugin, mathPlugin, breaksPlugin],
     }),
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark' },

@@ -1,0 +1,25 @@
+---
+import { Image } from 'astro:assets';
+import { formatDate, ogPath, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+---
+
+<a class="post-card" href={`/${post.slug}/`}>
+  {
+    post.image ? (
+      <Image class="post-card__image" src={post.image} alt="" width={800} />
+    ) : (
+      <img class="post-card__image" src={ogPath(post.slug)} alt="" width="1200" height="630" loading="lazy" />
+    )
+  }
+  <span class="post-card__meta">
+    {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
+    {post.draft && <span class="post-card__draft">下書き</span>}
+  </span>
+  <span class="post-card__title">{post.title}</span>
+</a>

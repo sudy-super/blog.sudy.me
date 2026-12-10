@@ -1,16 +1,55 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import Layout from '../layouts/Layout.astro';
+import { formatDate, getPosts, ogPath, type Post } from '../lib/posts';
 
 export async function getStaticPaths() {
-  const entries = [...(await getCollection('posts')), ...(await getCollection('drafts'))];
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  return (await getPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
 }
 
-const { entry } = Astro.props;
-const { Content } = await render(entry);
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post.entry);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : ogPath(post.slug);
 ---
 
-<html lang="ja">
-  <head><meta charset="utf-8" /><title>{entry.data.title}</title></head>
-  <body><Content /></body>
-</html>
+<Layout title={post.title} image={image}>
+  <div class="article-layout">
+    <article class="article">
+      <header class="article__header">
+        <h1>{post.title}</h1>
+        <p class="article__dates">
+          {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
+          {post.updated && <span>更新 <time datetime={formatDate(post.updated)}>{formatDate(post.updated)}</time></span>}
+          {post.draft && <span>下書き</span>}
+        </p>
+      </header>
+      <div class="prose">
+        <Content />
+      </div>
+      <footer class="article__footer">
+        <a class="article__home" href="/">sudy</a>
+        <button type="button" class="share-button">シェア</button>
+      </footer>
+    </article>
+    {
+      toc.length >= 2 && (
+        <nav class="toc" aria-label="目次">
+          <ol>
+            {toc.map((h) => (
+              <li class={`toc__item toc__item--${h.depth}`}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+  </div>
+</Layout>

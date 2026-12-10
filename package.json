@@ -12,7 +12,7 @@
     "check": "astro check",
     "post:new": "node scripts/new-post.mjs",
     "post:publish": "node scripts/publish-post.mjs",
-    "test": "node --test tests/"
+    "test": "astro build && node --test tests/"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",

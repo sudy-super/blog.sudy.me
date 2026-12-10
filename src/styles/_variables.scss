@@ -1,12 +1,12 @@
 // 幅と切り替え点。色は global.scss の CSS カスタムプロパティで持つ (明暗で差し替えるため)
 $content-width: 42.5rem; // 680px
-$toc-width: 15rem;
-$layout-gap: 4rem;
+$toc-width: 17rem;
+$layout-gap: 6rem;
 $page-padding: 1.25rem;
 $wide-width: 67.5rem; // 一覧の最大幅 (1080px)
 
-// 目次を消す幅 (本文 + 目次 + 余白が収まらなくなる手前)
-$toc-breakpoint: 64rem;
+// 目次を消す幅。本文 + 間隔 + 目次 + 左右の余白 (42.5 + 6 + 17 + 2.5 = 68rem) が収まらなくなる手前
+$toc-breakpoint: 68rem;
 
 $font-sans: 'Noto Sans JP', sans-serif;
 $font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;

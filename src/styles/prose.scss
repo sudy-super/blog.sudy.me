@@ -413,12 +413,8 @@
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: var(--color-raised);
-  // 枠線も、線に見える 1px の輪郭も付けず、ぼかした影だけで地から浮かせる。
-  // 近くて濃い影が縁を示し、遠くて薄い影が高さを示す
-  box-shadow:
-    0 1px 6px rgb(15 20 29 / 10%),
-    0 10px 32px rgb(15 20 29 / 14%);
+  // 枠線も影も付けず、目次の箱と同じ地の色の差だけで見分ける
+  background: var(--color-surface);
   font-size: 0.875rem;
   line-height: 1.7;
 

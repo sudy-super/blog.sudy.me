@@ -14,15 +14,17 @@ $wide-width: 68rem; // 一覧の最大幅
 // そこに間隔、最小の目次、外側の余白が収まらなくなる手前: 45 + (2 + 12.5 + 2) x 2 = 78rem (1248px)
 $toc-breakpoint: $content-width + ($toc-gap + $toc-min-width + $toc-gap) * 2;
 
-// 文字の大きさは、ここにあるものだけを使う。見出しは段階ごとに大きさを変え、それ以外は本文、補足、注釈の番号の 3 種類
-// (狭い画面では、題名、h2、h3 だけ 1 段小さくする)
+// 文字の大きさは、ここにあるものだけを使う。見出しは段階ごとに大きさを変え、それ以外は本文と補足の 2 種類
+// (狭い画面では、題名、h2、h3 だけ 1 段小さくする)。
+// 周りの文字に合わせて決まるものは、慣習どおり比で書く (GitHub の Markdown、Tailwind Typography、normalize.css と同じ)
 $text-title: 2.5rem; // 40px。記事の題名 (h1)
 $text-h2: 1.75rem; // 28px
 $text-h3: 1.375rem; // 22px
 $text-h4: 1.125rem; // 18px
 $text-body: 1rem; // 16px。本文と、本文に並ぶもの (表、カードの題名)
-$text-small: 0.875rem; // 14px。補足 (日付、説明文、注釈、目次、コード、フッター)
-$text-tiny: 0.75rem; // 12px。注釈の番号だけ
+$text-small: 0.875rem; // 14px。補足 (日付、説明文、注釈、目次、コードブロック、フッター)
+$code-ratio: 0.875; // 文中のコード。周りの文字の 0.875 倍 (本文の中で 14px、見出しの中では見出しに合わせて大きくなる)
+$sup-ratio: 0.75; // 注釈の番号。周りの文字の 0.75 倍 (本文の中で 12px)
 $text-title-narrow: 1.875rem; // 30px
 $text-h2-narrow: 1.5rem; // 24px
 $text-h3-narrow: 1.25rem; // 20px

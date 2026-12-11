@@ -121,9 +121,10 @@
   }
 
   // --- コード
+  // 文中のコードは、周りの文字に対する比で小さくする (見出しの中では、見出しに合わせて大きくなる)
   code {
     font-family: $font-mono;
-    font-size: $text-small;
+    font-size: #{$code-ratio}em;
   }
 
   :not(pre) > code {
@@ -138,10 +139,16 @@
     border-radius: 0.5rem;
     background: var(--color-code-bg);
     color: var(--color-code-text);
+    font-size: $text-small;
     line-height: 1.75;
     // 長い行は、ページではなくこの枠の中で横に動かす
     overflow-x: auto;
     overflow-wrap: normal;
+
+    // コードブロックの大きさは pre で決める。中の code で、比をもう一度掛けない (掛けると 12.25px になる)
+    code {
+      font-size: inherit;
+    }
   }
 
   // Shiki は色を変数だけで出す (defaultColor: false)。コードブロックは明暗どちらでも暗い地なので、
@@ -298,7 +305,7 @@
   sup {
     position: relative;
     top: -0.5em;
-    font-size: $text-tiny;
+    font-size: #{$sup-ratio}em;
     line-height: 0;
     vertical-align: baseline;
   }

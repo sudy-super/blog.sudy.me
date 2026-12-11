@@ -189,9 +189,8 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     min-width: 11rem;
     padding: 0.375rem;
     border-radius: 0.5rem;
-    // 注釈の吹き出しと同じ作り (枠線も影もなし、地と文字の色を反転)
-    background: var(--color-text);
-    color: var(--color-bg);
+    // 注釈の吹き出しと同じ作り (枠線も影もなし、地の色の差だけ)
+    background: var(--color-overlay);
 
     &[hidden] {
       display: none;
@@ -207,13 +206,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     white-space: nowrap;
 
     &:hover {
-      background: color-mix(in srgb, var(--color-bg) 16%, transparent);
-    }
-
-    // 差し色の輪は、反転した地の上ではコントラストが足りない (3 未満) ので、文字と同じ色にする
-    &:focus-visible {
-      outline-color: currentColor;
-      outline-offset: -2px;
+      background: color-mix(in srgb, var(--color-text) 10%, transparent);
     }
   }
 

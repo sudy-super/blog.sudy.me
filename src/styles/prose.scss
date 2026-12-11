@@ -413,9 +413,8 @@
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  // 枠線も影も付けず、地と文字の色を反転して見分ける (Material Design 3、Carbon、Primer のツールチップと同じ作り)
-  background: var(--color-text);
-  color: var(--color-bg);
+  // 枠線も影も付けず、配色の向き (明るい配色なら明るい面) も変えずに、地の色の差で見分ける
+  background: var(--color-overlay);
   font-size: 0.875rem;
   line-height: 1.7;
 
@@ -423,7 +422,7 @@
     margin: 0;
   }
 
-  // 差し色は反転した地の上では読みにくいので、文字と同じ色にして下線で示す
+  // 差し色は、この地の上では文字として読むのにコントラストが足りない (明るい配色で 4.14) ので、文字と同じ色にして下線で示す
   a {
     color: inherit;
     text-decoration: underline;

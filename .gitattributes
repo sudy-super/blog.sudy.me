@@ -1,0 +1,3 @@
+# 共有画像の作り方の目印 (src/lib/og.ts の中身から計算する) が、取り出した環境で変わらないよう、改行を変換しない
+src/lib/og.ts -text
+src/assets/avatar.jpg binary

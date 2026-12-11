@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
+import sharp from 'sharp';
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -57,7 +61,12 @@ async function fontsFor(text: string) {
   );
 }
 
-const avatar = fs.readFile('src/assets/avatar.jpg');
+// 隅のアイコンの、画像の中での大きさ (px)
+const AVATAR_SIZE = 64;
+
+// アイコンは、描く大きさに先に縮めてから埋め込む。
+// 大きいまま埋め込むと、resvg が縮めるときに近くの画素しか見ないので、線がギザギザになる
+const avatar = sharp('src/assets/avatar.jpg').resize(AVATAR_SIZE, AVATAR_SIZE, { kernel: 'lanczos3' }).png().toBuffer();
 
 type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, style: Record<string, unknown>, children?: unknown, props = {}): Node => ({
@@ -69,7 +78,7 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown, pr
 export async function renderOgSvg(title: string): Promise<string> {
   // 隅の `blog.sudy.me` に使う字も含めて、必要なフォントを集める
   const fonts = await fontsFor(`${title}blog.sudy.me`);
-  const icon = `data:image/jpeg;base64,${(await avatar).toString('base64')}`;
+  const icon = `data:image/png;base64,${(await avatar).toString('base64')}`;
 
   const tree = el(
     'div',
@@ -102,7 +111,7 @@ export async function renderOgSvg(title: string): Promise<string> {
         title,
       ),
       el('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
-        el('img', { borderRadius: '50%' }, undefined, { src: icon, width: 64, height: 64 }),
+        el('img', { borderRadius: '50%' }, undefined, { src: icon, width: AVATAR_SIZE, height: AVATAR_SIZE }),
         el('div', { fontSize: 30, color: MUTED }, 'blog.sudy.me'),
       ]),
     ],
@@ -115,6 +124,83 @@ export async function renderOgSvg(title: string): Promise<string> {
   });
 }
 
+// 共有画像を、どの題名と、どの作り方から作ったか。PNG の中の文字情報 (iTXt) として、画像に書き込んでおく。
+// 作り方 (design) は、このファイルとアイコンの画像の中身から計算した値。配置や色を変えると変わり、保存した画像は古い扱いになる
+export type OgSource = { title: string; design: string };
+
+const SOURCE_KEY = 'og-source';
+const SOURCE_PREFIX = Buffer.from(`${SOURCE_KEY}\0\0\0\0\0`, 'latin1');
+
+// npm の各コマンドはリポジトリの直下で動く (FONT_DIR と同じ)
+const design: Promise<string> = Promise.all([fs.readFile('src/lib/og.ts'), fs.readFile('src/assets/avatar.jpg')]).then((files) => {
+  const hash = createHash('sha256');
+  for (const file of files) hash.update(file);
+  return hash.digest('hex').slice(0, 12);
+});
+
+const chunk = (type: string, data: Buffer) => {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(zlib.crc32(body));
+  return Buffer.concat([length, body, crc]);
+};
+
+// PNG の先頭の情報 (IHDR) の直後に書き込む。iTXt の中身は「鍵、区切りの 0、圧縮しない印 2 つ、言語と訳した鍵 (どちらも空)、UTF-8 の文字」
+export const withOgSource = (png: Buffer, source: OgSource) => {
+  const ihdrEnd = 8 + 4 + 4 + png.readUInt32BE(8) + 4;
+  const data = Buffer.concat([SOURCE_PREFIX, Buffer.from(JSON.stringify(source), 'utf8')]);
+  return Buffer.concat([png.subarray(0, ihdrEnd), chunk('iTXt', data), png.subarray(ihdrEnd)]);
+};
+
+// 共有画像に書き込んだ情報を読む。書き込まれていなければ null
+export function readOgSource(png: Buffer): OgSource | null {
+  for (let at = 8; at + 8 <= png.length; ) {
+    const length = png.readUInt32BE(at);
+    const type = png.toString('latin1', at + 4, at + 8);
+    const data = png.subarray(at + 8, at + 8 + length);
+    if (type === 'iTXt' && data.subarray(0, SOURCE_PREFIX.length).equals(SOURCE_PREFIX))
+      return JSON.parse(data.subarray(SOURCE_PREFIX.length).toString('utf8'));
+    if (type === 'IDAT') return null;
+    at += 12 + length;
+  }
+  return null;
+}
+
 export async function renderOgImage(title: string): Promise<Buffer> {
-  return new Resvg(await renderOgSvg(title), { fitTo: { mode: 'width', value: WIDTH } }).render().asPng();
+  // 字は SVG の中で形 (path) として描かれているので、フォントは要らない。
+  // 手元のフォントを読まないと、1 枚にかかる時間が 3.6 秒から 0.03 秒になる (出力は同じ)
+  const png = new Resvg(await renderOgSvg(title), { fitTo: { mode: 'width', value: WIDTH }, font: { loadSystemFonts: false } })
+    .render()
+    .asPng();
+  return withOgSource(png, { title, design: await design });
+}
+
+// 共有画像は、記事のフォルダに og.png として保存して、記事と一緒にコミットする。
+// サイトのビルドは作らず、保存したものを配るだけにする (フォントや画像の処理の道具が変わっても、公開した画像は変わらない)
+export const ogFile = (postDir: string) => path.join(postDir, 'og.png');
+
+// 保存した画像が、いまの題名といまの作り方から作ったものでなければ、その理由を返す。
+// 題名の前後の空白は比べない (公開した記事では Astro が取り除き、下書きでは残すので、そろえる)
+export async function ogMismatch(postDir: string, title: string): Promise<string | null> {
+  title = title.trim();
+  const file = ogFile(postDir);
+  const png = await fs.readFile(file).catch((e) => {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  });
+  if (!png) return `${file} がありません`;
+  const saved = readOgSource(png);
+  if (!saved) return `${file} に、どの題名から作ったかの情報がありません`;
+  if (saved.title !== title) return `${file} は、題名「${saved.title}」から作った画像です (いまの題名は「${title}」)`;
+  if (saved.design !== (await design)) return `${file} は、前の作り方 (src/lib/og.ts かアイコン) で作った画像です`;
+  return null;
+}
+
+// 保存した画像がないか、題名が古ければ、作って保存する。作ったら true
+export async function ensureOgImage(postDir: string, title: string): Promise<boolean> {
+  if (!(await ogMismatch(postDir, title))) return false;
+  await fs.writeFile(ogFile(postDir), await renderOgImage(title.trim()));
+  return true;
 }

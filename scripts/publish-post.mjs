@@ -3,6 +3,7 @@ import path from 'node:path';
 import { localDate } from '../src/lib/date.ts';
 import { slugError } from '../src/lib/slug.ts';
 import { saveLinkCards } from './link-cards.mjs';
+import { saveOgImages } from './og.mjs';
 
 const value = (frontmatter, key) =>
   frontmatter.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2').trim();
@@ -40,8 +41,9 @@ if (import.meta.main) {
   }
   try {
     console.log(await publishDraft(slug, 'drafts', 'src/content/posts', new Date()));
-    // 公開した記事のリンクカードの情報を取得して保存する (記事と一緒にコミットする)
+    // 公開した記事のリンクカードの情報と共有画像を作って保存する (記事と一緒にコミットする)
     await saveLinkCards('src/content/posts', 'src/data/link-cards.json');
+    for (const file of await saveOgImages('src/content/posts')) console.log(file);
   } catch (e) {
     console.error(e.message);
     process.exit(1);

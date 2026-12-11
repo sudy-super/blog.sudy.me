@@ -13,9 +13,11 @@
     "post:new": "node scripts/new-post.mjs",
     "post:publish": "node scripts/publish-post.mjs",
     "link-cards": "node scripts/link-cards.mjs",
+    "og": "node scripts/og.mjs",
     "test": "astro build --force && node --test tests/"
   },
   "dependencies": {
+    "@astrojs/internal-helpers": "^0.14.0",
     "@astrojs/markdown-satteri": "^0.5.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
@@ -24,7 +26,8 @@
     "astro": "^7.5.0",
     "katex": "^0.19.1",
     "satori": "^0.64.3",
-    "satteri": "^0.11.7"
+    "satteri": "^0.11.7",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

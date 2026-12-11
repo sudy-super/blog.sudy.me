@@ -19,13 +19,13 @@ npm run dev            # http://localhost:4321/ で下書きも表示される
 ## 公開する
 
 ~~~sh
-npm run post:publish my-post   # src/content/posts/my-post/ へ移り、リンクカードの情報を取得して保存する
+npm run post:publish my-post   # src/content/posts/my-post/ へ移り、リンクカードの情報と共有画像を作って保存する
 git add -A && git commit -m "記事を足す" && git push
 ~~~
 
 `post:publish` は、公開日 (`date`) が空なら今日の日付を入れます。書いてあれば触りません。題名が空の下書きは公開できません。
 
-公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。
+公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。題名を変えたときは、push の前に `npm run og` を実行して、共有画像を作り直します (開発サーバーで記事を開いていれば、その時点で作り直されています)。
 
 ## 記事の項目
 
@@ -38,7 +38,12 @@ git add -A && git commit -m "記事を足す" && git push
 | `updated` | 任意 | 更新日。`date` と同じ形 |
 | `image` | 任意 | 一覧のカードと、SNS で共有したときの画像 (e.g. `./cover.png`)。なければ題名から自動で作る |
 
-`image` を書かない記事では、題名から画像を作ります。絵文字やギリシャ文字など、フォント (Noto Sans JP) にない字が題名にあると、その字を示してビルドが失敗します。その字を題名から外すか、`image` で画像を指定してください。
+`image` を書かない記事では、題名から画像 (共有画像) を作り、記事のフォルダに `og.png` として保存します。記事と一緒にコミットします。
+
+- 作るのは、`npm run post:publish` と `npm run og` と、開発サーバーです。開発サーバーは、一覧か記事のページを開いたときに、題名が変わっていれば作り直します。
+- サイトのビルドは画像を作らず、保存した画像を配るだけです。画像がないとき、題名が古いとき、共有画像の見た目 (`src/lib/og.ts`) やアイコン (`src/assets/avatar.jpg`) を変えたあとに作り直していないときは、ビルドが止まります。`npm run og` で作り直してコミットしてください。
+- 絵文字やギリシャ文字など、フォント (Noto Sans JP) にない字が題名にあると、その字を示して画像を作れません。その字を題名から外すか、`image` で画像を指定してください。
+- 下書きの `og.png` は git に入りません (公開すると、記事と一緒に移ります)。
 
 ## 記法
 
@@ -69,6 +74,7 @@ git add -A && git commit -m "記事を足す" && git push
 
 ~~~sh
 npm run link-cards   # 公開した記事のリンクカードの情報を取得して保存する
+npm run og           # 共有画像のうち、ないものと古いものを作り直す (公開した記事と下書き)
 npm test             # ビルドして、テストを実行する
 npm run check        # 型の検査
 ~~~

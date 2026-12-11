@@ -8,6 +8,8 @@ import { createDraft } from '../scripts/new-post.mjs';
 import { publishDraft } from '../scripts/publish-post.mjs';
 import { localDate } from '../src/lib/date.ts';
 import { saveLinkCards } from '../scripts/link-cards.mjs';
+import { saveOgImages } from '../scripts/og.mjs';
+import { readOgSource } from '../src/lib/og.ts';
 
 let drafts;
 let posts;
@@ -134,3 +136,23 @@ test('publishDraft のあとに saveLinkCards を呼ぶと、公開した記事�
     server.close();
   }
 });
+
+test('saveOgImages は、image のない記事の共有画像を、記事のフォルダに保存する', async () => {
+  await writeDraft('plain', '---\ntitle: "題名 # 注ではない"\n---\n本文\n');
+  await writeDraft('with-image', '---\ntitle: 画像あり\nimage: ./cover.png\n---\n本文\n');
+  await writeDraft('untitled', '---\ntitle: ""\n---\n本文\n');
+  const made = await saveOgImages(drafts);
+  assert.deepEqual(made, [path.join(drafts, 'plain', 'og.png')]);
+  assert.equal(readOgSource(await fs.readFile(made[0])).title, '題名 # 注ではない');
+  // 2 回目は、題名が同じなので作らない
+  assert.deepEqual(await saveOgImages(drafts), []);
+});
+
+test('saveOgImages は、Astro と同じ規則で題名を読む (# のあとは注釈、引用符の中の記号はそのまま)', async () => {
+  await writeDraft('comment', '---\ntitle: 本当の題名 # 注釈\n---\n');
+  await writeDraft('quote', "---\ntitle: 'It''s'\n---\n");
+  await saveOgImages(drafts);
+  assert.equal(readOgSource(await fs.readFile(path.join(drafts, 'comment', 'og.png'))).title, '本当の題名');
+  assert.equal(readOgSource(await fs.readFile(path.join(drafts, 'quote', 'og.png'))).title, "It's");
+});
+

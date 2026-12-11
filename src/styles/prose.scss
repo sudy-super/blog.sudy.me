@@ -347,7 +347,24 @@
     }
   }
 
+  // --- Adventar のカレンダーの埋め込み (高さは、Adventar の公式の窓口が返した値を height 属性に入れてある)
+  .adventar-embed {
+    display: block;
+    width: 100%;
+    margin: 1.5rem 0;
+    border: 0;
+  }
+
   // --- 脚注
+  // 番号を文字の上端へ上げる。line-height: 0 で、番号のある行だけ行の間隔が広がるのを防ぐ (normalize.css と同じ値)
+  sup {
+    position: relative;
+    top: -0.5em;
+    font-size: 0.75em;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+
   [data-footnote-ref] {
     padding: 0 0.15em;
     text-decoration: none;

@@ -42,7 +42,7 @@ git add -A && git commit -m "記事を足す" && git push
 
 ## 記法
 
-書き方の見本は `drafts/syntax-check/index.md` にあります。`npm run dev` を起動して http://localhost:4321/syntax-check/ を開くと、表示を確かめられます。
+書き方の見本は `drafts/syntax-check/index.md` にあります。`npm run dev` を起動して http://localhost:4321/syntax-check/ を開くと、表示を確かめられます。X の投稿、アドベントカレンダー、記事の画像 (`image`) の見本は `drafts/embed-check/index.md` (http://localhost:4321/embed-check/) にあります。
 
 - 段落の中の改行は、そのまま改行として表示されます。
 - 数式は `$...$` と `$$...$$` で書きます。数式に誤りがあると、ビルドが失敗します。
@@ -50,12 +50,13 @@ git add -A && git commit -m "記事を足す" && git push
 - 画像は記事と同じフォルダに置き、`![説明](./図.png)` と書きます。すぐ次の行に `*説明文*` と書くと、画像の説明文になります。
 - 本文に URL だけの行を書くと、リンクカードになります。箇条書き、引用、注釈の中の URL は、リンクのままです。
 - X (Twitter) の投稿の URL だけの行は、X の埋め込み (いいねの数や画像が付いた表示) になります。`x.com` と `twitter.com` のどちらの URL でも書けます。
+- Adventar のカレンダーの URL (`https://adventar.org/calendars/<番号>`) だけの行は、カレンダーの埋め込みになります。
 - 折りたたみは `<details>` と `<summary>` で書きます。
 - 目次に出る見出し (`##` と `###`) には、文字か数字を含めます。記号だけの見出しは、ビルドが失敗します。
 
-### リンクカードと X の投稿の情報
+### リンクカードと埋め込みの情報
 
-相手のページの題名、説明、画像の URL (X の投稿では、本文、名前、日付) は、`npm run post:publish` と `npm run link-cards` が取得して、`src/data/link-cards.json` に保存します。対象は、公開した記事 (`src/content/posts/`) だけです。保存した URL は取得し直さないので、相手のページが消えてもカードは残ります。
+相手のページの題名、説明、画像の URL (X の投稿では本文、名前、日付。Adventar のカレンダーでは枠の高さ) は、`npm run post:publish` と `npm run link-cards` が取得して、`src/data/link-cards.json` に保存します。対象は、公開した記事 (`src/content/posts/`) だけです。保存した URL は取得し直さないので、相手のページが消えてもカードは残ります。
 
 - 下書きの URL は保存しません。開発サーバーでは、その場で取得してカードを表示します。
 - 取得に失敗した URL は、ただのリンクとして表示されます。次の `npm run link-cards` でもう一度試します。

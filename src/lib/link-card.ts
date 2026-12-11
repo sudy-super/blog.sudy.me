@@ -12,10 +12,13 @@ export type TweetMeta = {
   handle: string;
   date: string;
 };
-type Saved = LinkMeta | TweetMeta;
+// Adventar のカレンダー。Adventar の埋め込み用のページを、枠 (iframe) で表示する
+export type AdventarMeta = { kind: 'adventar'; url: string; height: number };
+type Saved = LinkMeta | TweetMeta | AdventarMeta;
 
-// X の公式の窓口。投稿の URL を渡すと、埋め込み用の HTML を返す
-const OEMBED_ENDPOINT = 'https://publish.x.com/oembed';
+// 公式の窓口 (oEmbed)。URL を渡すと、埋め込み用の情報を返す
+const ENDPOINTS = { x: 'https://publish.x.com/oembed', adventar: 'https://adventar.org/oembed' };
+type Endpoints = typeof ENDPOINTS;
 
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 1_000_000;
@@ -153,18 +156,59 @@ async function fetchTweet(url: string, endpoint: string): Promise<TweetMeta> {
   return parseTweet(JSON.parse(await fetchText(`${endpoint}?${query}`, 'application/json')));
 }
 
+// Adventar のカレンダーの URL なら、同じ形にそろえて返す (保存の鍵にする)。それ以外は null
+export function adventarUrl(url: string): string | null {
+  if (!URL.canParse(url)) return null;
+  const { hostname, pathname } = new URL(url);
+  const id = hostname === 'adventar.org' && pathname.match(/^\/calendars\/(\d+)(\/embed)?\/?$/)?.[1];
+  return id ? `https://adventar.org/calendars/${id}` : null;
+}
+
+// 公式の窓口の応答から、高さだけを取り出す。応答の HTML はそのまま使わない
+export function parseAdventar(oembed: { url: string; height: unknown }, url: string): AdventarMeta {
+  const { height } = oembed;
+  if (adventarUrl(oembed.url) !== url || typeof height !== 'number' || !Number.isInteger(height) || height <= 0)
+    throw new Error('Adventar のカレンダーとして読めない応答です');
+  return { kind: 'adventar', url, height };
+}
+
+// 枠の中身は、読者のブラウザが Adventar から読み込む (参加者が増えれば、表示も変わる)
+export function renderAdventar({ url, height }: AdventarMeta): string {
+  return `<iframe class="adventar-embed" src="${escape(url)}/embed" height="${height}" loading="lazy" title="アドベントカレンダー"></iframe>`;
+}
+
+async function fetchAdventar(url: string, endpoint: string): Promise<AdventarMeta> {
+  const query = new URLSearchParams({ url });
+  return parseAdventar(JSON.parse(await fetchText(`${endpoint}?${query}`, 'application/json')), url);
+}
+
+// URL の種類。上から順に当てはめ、最初に合ったものを使う。
+// match: この種類の URL なら、保存の鍵にする形にそろえて返す
+type Kind = {
+  match(url: string): string | null;
+  fetch(url: string, endpoints: Endpoints): Promise<Saved>;
+  render(saved: Saved): string;
+};
+const KINDS: Kind[] = [
+  { match: tweetUrl, fetch: (url, e) => fetchTweet(url, e.x), render: (s) => renderTweet(s as TweetMeta) },
+  { match: adventarUrl, fetch: (url, e) => fetchAdventar(url, e.adventar), render: (s) => renderAdventar(s as AdventarMeta) },
+  // ふつうのページは、リンクカードにする
+  { match: (url) => url, fetch: fetchMeta, render: (s) => renderCard(s as LinkMeta) },
+];
+
 type Options = {
   // 取得結果を置くファイル。リポジトリに入れてコミットする
   cacheFile: string;
   // 新しく取得した分をファイルに書くか。公開用のビルドでだけ書く。
   // 開発サーバーは下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る
   save: boolean;
-  // X の公式の窓口の場所。テストで差し替える
-  oembedEndpoint?: string;
+  // 公式の窓口の場所。テストで差し替える
+  endpoints?: Partial<Endpoints>;
 };
 
 // 保存した URL は取得し直さないので、相手のページが消えてもカードは残る
-export function createLinkCardPlugin({ cacheFile, save, oembedEndpoint = OEMBED_ENDPOINT }: Options) {
+export function createLinkCardPlugin({ cacheFile, save, endpoints }: Options) {
+  const allEndpoints = { ...ENDPOINTS, ...endpoints };
   let cache: Promise<Record<string, Saved>> | undefined;
   const loadCache = () => (cache ??= fs.readFile(cacheFile, 'utf8').then(JSON.parse));
   // 同じ URL を複数の記事が同時に取得しないよう、取得中の約束を共有する
@@ -172,15 +216,15 @@ export function createLinkCardPlugin({ cacheFile, save, oembedEndpoint = OEMBED_
   // ファイルへの書き込みを 1 つずつ順に行う (並んで書くと、互いの結果を上書きする)
   let writing: Promise<void> = Promise.resolve();
 
-  // tweet: X の投稿として取得するか (url は、x.com の形にそろえたもの)
-  function resolveMeta(url: string, tweet: boolean): Promise<Saved | null> {
+  // url は、その種類の形にそろえたもの
+  function resolveMeta(url: string, kind: Kind): Promise<Saved | null> {
     if (!pending.has(url))
       pending.set(
         url,
         loadCache().then(async (stored) => {
           if (stored[url]) return stored[url];
           try {
-            stored[url] = tweet ? await fetchTweet(url, oembedEndpoint) : await fetchMeta(url);
+            stored[url] = await kind.fetch(url, allEndpoints);
           } catch (e) {
             // ユーザーが認めた例外: 他人のサイトが落ちていてもビルドを止めず、ただのリンクとして出す。
             // 失敗は保存しないので、次のビルドでまた試す
@@ -210,10 +254,10 @@ export function createLinkCardPlugin({ cacheFile, save, oembedEndpoint = OEMBED_
       const [text] = link.children;
       if (text.type !== 'text' || text.value !== link.url || !httpUrl(link.url, link.url)) return;
 
-      // X の投稿は、x.com と twitter.com のどちらで書いても、同じ鍵で保存する
-      const tweet = tweetUrl(link.url);
-      const meta = await resolveMeta(tweet ?? link.url, tweet !== null);
-      if (meta) return { raw: 'kind' in meta ? renderTweet(meta) : renderCard(meta), mdxExpressions: false };
+      // 種類ごとに URL の形をそろえる (X の投稿は、x.com と twitter.com のどちらで書いても、同じ鍵で保存する)
+      const kind = KINDS.find((k) => k.match(link.url) !== null)!;
+      const meta = await resolveMeta(kind.match(link.url)!, kind);
+      if (meta) return { raw: kind.render(meta), mdxExpressions: false };
     },
   });
 }

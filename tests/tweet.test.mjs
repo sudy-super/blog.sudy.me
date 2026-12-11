@@ -84,7 +84,7 @@ test('X の投稿の URL だけの行は、公式の窓口から取得して引�
     const plugin = createLinkCardPlugin({
       cacheFile,
       save: true,
-      oembedEndpoint: `http://127.0.0.1:${server.address().port}/oembed`,
+      endpoints: { x: `http://127.0.0.1:${server.address().port}/oembed` },
     });
     const source = 'https://twitter.com/sudy_super/status/1846081119466508671\n';
     const { html } = await markdownToHtml(source, { mdastPlugins: [plugin] });
@@ -99,7 +99,7 @@ test('X の投稿の URL だけの行は、公式の窓口から取得して引�
     assert.equal(saved[OEMBED.url].kind, 'tweet');
 
     // 2 回目は、保存した分を使い、取得しない (x.com と twitter.com のどちらの書き方でも)
-    const again = createLinkCardPlugin({ cacheFile, save: true, oembedEndpoint: 'http://127.0.0.1:1/' });
+    const again = createLinkCardPlugin({ cacheFile, save: true, endpoints: { x: 'http://127.0.0.1:1/' } });
     const second = await markdownToHtml('https://x.com/sudy_super/status/1846081119466508671\n', { mdastPlugins: [again] });
     assert.match(second.html, /<blockquote class="twitter-tweet"/);
     assert.equal(seen.length, 1);

@@ -107,8 +107,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
   // ぼかしの層の数。Layout の span は、これに地の色の膜の 1 枚を足した数にする
   $blur-layers: 5;
   $blur-max: 12px;
-  // 1 層が現れきるまでの距離。5 層で 75px (本文の約 2.5 行) かけて、鮮明から最大までぼける
-  $blur-step: 0.9375rem;
+  // 1 層が現れきるまでの距離。5 層で 50px (本文の約 1.7 行) かけて、鮮明から最大までぼける
+  $blur-step: 0.625rem;
   // 上端からこの高さまでは、最大のまま一定にする (切り替えボタンの下端 52px の少し下まで)
   $blur-plateau: 3.3125rem;
   // 層を重ねると、半径は二乗の和の平方根になる。全層の合計が $blur-max になるよう、最初の層の半径を決める
@@ -124,7 +124,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
 
   .site-header__blur {
     position: absolute;
-    // 帯の高さは $blur-plateau + $blur-step x 層の数 (128px)。ヘッダーより下へはみ出す分を bottom で伸ばす
+    // 帯の高さは $blur-plateau + $blur-step x 層の数 (103px)。ヘッダーより下へはみ出す分を bottom で伸ばす
     inset: 0 0 #{$header-height - $blur-plateau - $blur-step * $blur-layers};
     z-index: -1;
 

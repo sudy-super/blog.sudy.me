@@ -45,6 +45,31 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
           }
         </p>
       </header>
+      {
+        toc.length >= 2 && (
+          <div class="toc-rail">
+            <details class="toc" open>
+              <summary class="toc__summary">
+                <span class="toc__title" id="toc-title">
+                  目次
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <nav aria-labelledby="toc-title">
+                <ol>
+                  {toc.map((h) => (
+                    <li class:list={['toc__item', { 'toc__item--sub': h.depth === 3 }]}>
+                      <a href={`#${h.slug}`}>{h.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
+          </div>
+        )
+      }
       <div class="prose">
         <Content />
       </div>
@@ -72,24 +97,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
         </div>
       </footer>
     </article>
-    {
-      toc.length >= 2 && (
-        <div class="toc-rail">
-          <nav class="toc" aria-labelledby="toc-title">
-            <p class="toc__title" id="toc-title">
-              目次
-            </p>
-            <ol>
-              {toc.map((h) => (
-                <li class:list={['toc__item', { 'toc__item--sub': h.depth === 3 }]}>
-                  <a href={`#${h.slug}`}>{h.text}</a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </div>
-      )
-    }
   </div>
   <script>
     import '../scripts/article.ts';
@@ -211,7 +218,9 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 目次の置き場。本文の右の外に、本文と同じ高さで取る (中の目次が、この中で画面に貼り付く)
+  // 目次は、HTML の上では題名と本文の間にある (itsu.dev と同じ作り)。
+  // 広い画面では、本文の右の外に、本文と同じ高さの置き場を取る (中の目次が、この中で画面に貼り付く)。
+  // 狭い画面では、下の @media で、題名と本文の間にそのまま出す
   .toc-rail {
     // 幅は itsu.dev と同じ式: 本文の脇の余り (画面 - 本文) / 2 から、間隔と外側の余白 (どちらも $toc-gap) を引いた分。最小と最大の間で伸び縮みする
     --toc-width: clamp(
@@ -233,11 +242,28 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     top: $header-height + 0.5rem;
     max-height: calc(100vh - #{$header-height} - 2rem);
     overflow-y: auto;
-    padding: 1.125rem 1.25rem 1.375rem;
     border-radius: 0.75rem;
     background: var(--color-surface);
     font-size: $text-small;
     line-height: 1.6;
+    // 開閉のとき、中身の高さをなめらかに変える。対応していないブラウザでは、一瞬で開閉する
+    interpolate-size: allow-keywords;
+
+    &::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size 0.24s ease,
+        content-visibility 0.24s allow-discrete;
+    }
+
+    &[open]::details-content {
+      block-size: auto;
+    }
+
+    nav {
+      padding: 0 1.25rem 1.375rem;
+    }
 
     ol {
       margin: 0;
@@ -246,11 +272,55 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
+  // 「目次」の行。行のどこを押しても開閉する
+  .toc__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.875rem 1.25rem;
+    border-radius: inherit;
+    cursor: pointer;
+    // ブラウザ標準の三角の印を消し、右端に山形の印を置く
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // 目次の箱は中身を切るので、輪を内側に出す
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    // 開いているときは下向き、閉じているときは右向き
+    svg {
+      flex: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      fill: none;
+      stroke: var(--color-muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transform: rotate(-90deg);
+      transition: transform 0.24s ease;
+    }
+  }
+
+  .toc[open] .toc__summary svg {
+    transform: rotate(0);
+  }
+
   .toc__title {
-    margin: 0 0 0.625rem;
-    font-size: $text-small;
     font-weight: 700;
     color: var(--color-text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc::details-content,
+    .toc__summary svg {
+      transition: none;
+    }
   }
 
   $toc-dot: 0.625rem;
@@ -330,10 +400,17 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 本文と目次が並ばない幅では、目次を出さない
+  // 本文と目次が並ばない幅では、目次を題名と本文の間に出す (画面には貼り付けない)
   @media (max-width: #{$toc-breakpoint - 0.0625rem}) {
     .toc-rail {
-      display: none;
+      position: static;
+      width: auto;
+      margin-bottom: 2.5rem;
+    }
+
+    .toc {
+      position: static;
+      max-height: none;
     }
   }
 

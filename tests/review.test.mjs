@@ -74,6 +74,18 @@ test('表のマスの中の数式には、幅の上限と負の余白を付け�
   assert.match(rule[1], /:not\(:is\(th, td\) \*\)/);
 });
 
+test('目次は、折りたためる要素で、題名と本文の間に置く (狭い画面では、そのまま本文の前に出る)', () => {
+  const page = read('src/pages/[slug].astro');
+  const header = page.indexOf('</header>');
+  const toc = page.indexOf('<details class="toc" open>');
+  const prose = page.indexOf('<div class="prose">');
+  assert.ok(header < toc && toc < prose, '目次が、題名と本文の間にない');
+  // 狭い画面で、目次を消さない
+  const narrow = page.slice(page.indexOf('@media (max-width: #{$toc-breakpoint'));
+  assert.match(narrow, /\.toc-rail \{\s*position: static;/);
+  assert.ok(!/\.toc(-rail)? \{[^}]*display: none/.test(page), '目次を消す指定がある');
+});
+
 test('.gitignore は、深い階層の同名のフォルダ (slug が tasks の記事など) を外さない', () => {
   for (const line of ['/dist', '/tasks', '/node_modules']) assert.ok(read('.gitignore').split('\n').includes(line), line);
 });

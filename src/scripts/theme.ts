@@ -32,3 +32,9 @@ button.addEventListener('click', () => {
     );
   });
 });
+
+// ページの先頭の目印が画面から出たら、スクロールし始めたと分かる。上端のぼかしの帯は、そのときだけ現す
+// (ページの先頭では、記事の題名が帯の高さの中にあるので、ぼかしてはいけない)
+new IntersectionObserver(([entry]) => root.toggleAttribute('data-scrolled', !entry.isIntersecting)).observe(
+  document.querySelector('.scroll-sentinel')!,
+);

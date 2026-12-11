@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { slugError } from '../src/lib/slug.ts';
+import { saveLinkCards } from './link-cards.mjs';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -43,6 +44,8 @@ if (import.meta.main) {
   }
   try {
     console.log(await publishDraft(slug, 'drafts', 'src/content/posts', new Date()));
+    // 公開した記事のリンクカードの情報を取得して保存する (記事と一緒にコミットする)
+    await saveLinkCards('src/content/posts', 'src/data/link-cards.json');
   } catch (e) {
     console.error(e.message);
     process.exit(1);

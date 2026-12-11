@@ -12,6 +12,7 @@
     "check": "astro check",
     "post:new": "node scripts/new-post.mjs",
     "post:publish": "node scripts/publish-post.mjs",
+    "link-cards": "node scripts/link-cards.mjs",
     "test": "astro build --force && node --test tests/"
   },
   "dependencies": {

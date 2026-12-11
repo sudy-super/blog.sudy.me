@@ -19,7 +19,6 @@ const { post } = Astro.props;
   }
   <span class="post-card__meta">
     {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
-    {post.draft && <span class="post-card__draft">下書き</span>}
   </span>
   <span class="post-card__title">{post.title}</span>
 </a>
@@ -52,13 +51,6 @@ const { post } = Astro.props;
     font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--color-muted);
-  }
-
-  .post-card__draft {
-    padding: 0 0.625em;
-    border-radius: 999px;
-    background: var(--color-surface);
-    font-size: 0.75rem;
   }
 
   .post-card__title {

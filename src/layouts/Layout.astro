@@ -46,8 +46,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" />
   </head>
   <body>
+    <div class="scroll-sentinel" aria-hidden="true"></div>
     <header class="site-header">
-      <div class="site-header__blur" aria-hidden="true">{Array.from({ length: 5 }, () => <span />)}</div>
+      <div class="site-header__blur" aria-hidden="true">{Array.from({ length: 6 }, () => <span />)}</div>
       <button type="button" class="theme-toggle" aria-label="配色を切り替える">
         <svg class="theme-toggle__icon" viewBox="0 0 24 24" aria-hidden="true">
           <mask id="theme-toggle-mask">
@@ -103,7 +104,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
   // - 人はぼかしの差を比で感じるので、半径は帯の下端からの距離に対して倍々に増やす
   // - 16px の文字は半径 1.5〜2px で読めなくなり始めるので、最初の 1 行はそれ以下に抑える
   // - 切り替えボタンの下端 (上端から 52px) より上は、最大のまま一定にする
-  $blur-layers: 5; // Layout の span の数と合わせる
+  // ぼかしの層の数。Layout の span は、これに地の色の膜の 1 枚を足した数にする
+  $blur-layers: 5;
   $blur-max: 12px;
   // 1 層が現れきるまでの距離。5 層で 75px (本文の約 2.5 行) かけて、鮮明から最大までぼける
   $blur-step: 0.9375rem;
@@ -112,22 +114,32 @@ const url = new URL(Astro.url.pathname, Astro.site);
   // 層を重ねると、半径は二乗の和の平方根になる。全層の合計が $blur-max になるよう、最初の層の半径を決める
   $blur-base: math.div($blur-max, math.sqrt(math.div(math.pow(4, $blur-layers) - 1, 3)));
 
+  // ページの先頭に置く、高さのない目印。画面から出たら、スクロールし始めたと分かる (src/scripts/theme.ts)
+  .scroll-sentinel {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    width: 1px;
+  }
+
   .site-header__blur {
     position: absolute;
     // 帯の高さは $blur-plateau + $blur-step x 層の数 (128px)。ヘッダーより下へはみ出す分を bottom で伸ばす
     inset: 0 0 #{$header-height - $blur-plateau - $blur-step * $blur-layers};
     z-index: -1;
-    // ぼかしに加えて、地の色へ薄く溶かす (上端で内容が途切れて見えるちらつきを隠す)。
-    // この要素には mask も filter も付けない (付けると中身が 1 枚の絵にまとめられ、後ろの本文をぼかせなくなる)
-    background: linear-gradient(
-      to top,
-      transparent,
-      color-mix(in srgb, var(--color-bg) 30%, transparent) #{$blur-step * $blur-layers}
-    );
 
+    // この要素には opacity も mask も filter も付けない (付けると中身が 1 枚の絵にまとめられ、後ろの本文をぼかせなくなる)。
+    // 現す・消すの指定は、中の層に 1 枚ずつ付ける
     > span {
       position: absolute;
       inset: 0;
+      // ページの先頭では帯を消す (記事の題名が、帯の高さの中にあるため)。スクロールし始めたら現す
+      opacity: 0;
+      transition: opacity 0.2s ease;
+
+      :global([data-scrolled]) & {
+        opacity: 1;
+      }
     }
 
     @for $i from 1 through $blur-layers {
@@ -139,12 +151,29 @@ const url = new URL(Astro.url.pathname, Astro.site);
       }
     }
 
+    // 最後の 1 枚は、ぼかしではなく、地の色へ薄く溶かす膜 (上端で内容が途切れて見えるちらつきを隠す)
+    > span:last-child {
+      background: linear-gradient(
+        to top,
+        transparent,
+        color-mix(in srgb, var(--color-bg) 30%, transparent) #{$blur-step * $blur-layers}
+      );
+    }
+
     // 透明な表現を減らす設定の端末では、ぼかさずに地の色で覆う
     @media (prefers-reduced-transparency: reduce) {
-      background: linear-gradient(to top, transparent, var(--color-bg) #{$blur-step * 2});
-
-      > span {
+      > span:not(:last-child) {
         display: none;
+      }
+
+      > span:last-child {
+        background: linear-gradient(to top, transparent, var(--color-bg) #{$blur-step * 2});
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      > span {
+        transition: none;
       }
     }
   }
@@ -168,8 +197,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
   }
 
   // 太陽と月を 1 つの絵にして、形を変えながら行き来する。
-  // 月は「大きな円の右上を、別の円 (bite) でくり抜いた形」、太陽は「小さな円と光線」。
-  // 押すと切り替わる先の配色を示すので、明るい配色のときが月、暗い配色のときが太陽
+  // 太陽は「小さな円と光線」、月は「大きな円の右上を、別の円 (bite) でくり抜いた形」。
+  // いまの配色を示すので、明るい配色のときが太陽、暗い配色のときが月
   .theme-toggle__body,
   .theme-toggle__bite,
   .theme-toggle__rays {
@@ -181,33 +210,26 @@ const url = new URL(Astro.url.pathname, Astro.site);
 
   .theme-toggle__body {
     fill: currentColor;
-    transform: scale(1.75);
-  }
-
-  .theme-toggle__bite {
-    transform: translateX(-7px);
   }
 
   .theme-toggle__rays {
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
-    opacity: 0;
-    transform: rotate(-25deg) scale(0.6);
   }
 
   :global([data-theme='dark']) {
     .theme-toggle__body {
-      transform: scale(1);
+      transform: scale(1.75);
     }
 
     .theme-toggle__bite {
-      transform: translateX(0);
+      transform: translateX(-7px);
     }
 
     .theme-toggle__rays {
-      opacity: 1;
-      transform: rotate(0deg) scale(1);
+      opacity: 0;
+      transform: rotate(-25deg) scale(0.6);
     }
   }
 
@@ -224,7 +246,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     justify-content: center;
     align-items: baseline;
     gap: 1.5rem;
-    margin-top: 6rem;
+    margin-top: 4rem;
     padding: 2rem $page-padding 2.5rem;
     font-size: 0.8125rem;
     color: var(--color-muted);

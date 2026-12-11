@@ -14,17 +14,18 @@ npm run dev            # http://localhost:4321/ で下書きも表示される
 
 下書き (`drafts/`) は git の管理外なので、push されません。公開用のビルド (`npm run build`) も、下書きを読みません。
 
+開発サーバーを動かしたまま `npm run build` か `npm test` を実行すると、開発サーバーで下書きの画像が出なくなります (ビルドと開発サーバーが、同じ作業用のフォルダを使うためです)。下書きを保存し直すか、開発サーバーを起動し直すと戻ります。公開されるサイトには影響しません。
+
 ## 公開する
 
 ~~~sh
-npm run post:publish my-post   # src/content/posts/my-post/ へ移る
-npm run build                  # リンクカードの情報を取得して保存する
+npm run post:publish my-post   # src/content/posts/my-post/ へ移り、リンクカードの情報を取得して保存する
 git add -A && git commit -m "記事を足す" && git push
 ~~~
 
 `post:publish` は、公開日 (`date`) が空なら今日の日付を入れます。書いてあれば触りません。題名が空の下書きは公開できません。
 
-公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。
+公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。
 
 ## 記事の項目
 
@@ -53,16 +54,19 @@ git add -A && git commit -m "記事を足す" && git push
 
 ### リンクカードの情報
 
-相手のページの題名、説明、画像の URL は、`npm run build` のときに取得して `src/data/link-cards.json` に保存します。保存した URL は取得し直さないので、相手のページが消えてもカードは残ります。
+相手のページの題名、説明、画像の URL は、`npm run post:publish` と `npm run link-cards` が取得して、`src/data/link-cards.json` に保存します。対象は、公開した記事 (`src/content/posts/`) だけです。保存した URL は取得し直さないので、相手のページが消えてもカードは残ります。
 
-- 取得に失敗した URL は、ただのリンクとして表示されます (ビルドは止まりません)。次の `npm run build` でもう一度試します。
-- 取得し直したいときは、`src/data/link-cards.json` からその URL の項目を消して、`npm run build` を実行します。
+- 下書きの URL は保存しません。開発サーバーでは、その場で取得してカードを表示します。
+- 取得に失敗した URL は、ただのリンクとして表示されます。次の `npm run link-cards` でもう一度試します。
+- 取得し直したいときは、`src/data/link-cards.json` からその URL の項目を消して、`npm run link-cards` を実行します。
+- 保存し忘れた URL があっても、サイトのビルドは、その場で取得してカードを表示します (相手のページが落ちていれば、ただのリンクになります)。
 
 ## そのほかのコマンド
 
 ~~~sh
-npm test        # ビルドして、テストを実行する
-npm run check   # 型の検査
+npm run link-cards   # 公開した記事のリンクカードの情報を取得して保存する
+npm test             # ビルドして、テストを実行する
+npm run check        # 型の検査
 ~~~
 
 `npm run build` は、前回の結果を使い回さずに、毎回すべての記事を描き直します (`astro build --force`)。Astro は、記事の中身が同じなら前回の結果を使い回すので、この指定がないと、Markdown の処理 (`src/lib/`) を直しても記事に反映されません。`npm run dev` で同じことが起きたら、`.astro` フォルダを消して起動し直します。

@@ -18,11 +18,15 @@ const posts = defineCollection({
   schema: (ctx) => z.strictObject({ title: z.string().trim().min(1), date, ...optional(ctx) }),
 });
 
-// 下書きは開発サーバーでだけ読む (それ以外では、どのファイルにも合わない指定にする)。
-// 公開用のビルドで読むと、下書きの画像が dist に出力され、
-// 下書きに書いた URL と題名がリンクカードの取得結果 (コミットするファイル) に入る
+// 公開用のビルド (`astro build`) では、下書きを読まない (どのファイルにも合わない指定にする)。
+// 読むと、Astro は読み込むと同時に記事を描画するので、下書きの画像が dist に出力され、
+// 下書きの数式の誤りがビルドを止める。
+// 開発サーバー以外のすべて (`import.meta.env.DEV` が偽) で外すと、型の検査 (`astro check`) も下書きを読まなくなる。
+// 型の検査は開発サーバーと同じ作業用のフォルダ (.astro) を使うので、動いている開発サーバーで下書きの画像が出なくなる
+const isBuild = process.argv[2] === 'build';
+
 const drafts = defineCollection({
-  loader: loader('./drafts', import.meta.env.DEV ? '*/index.md' : []),
+  loader: loader('./drafts', isBuild ? [] : '*/index.md'),
   schema: (ctx) => z.strictObject({ title: z.string(), date: date.optional(), ...optional(ctx) }),
 });
 

@@ -34,7 +34,7 @@ async function checkSlugs() {
 export async function getPosts(): Promise<Post[]> {
   await checkSlugs();
   const published = (await getCollection('posts')).map((e) => toPost(e, false));
-  // 公開用のビルドでは、drafts は空 (src/content.config.ts)
+  // 公開用のビルド (astro build) では、drafts は空 (src/content.config.ts)
   const drafts = (await getCollection('drafts')).map((e) => toPost(e, true));
 
   return [...published, ...drafts].sort(

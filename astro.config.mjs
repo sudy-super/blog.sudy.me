@@ -5,12 +5,10 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { createLinkCardPlugin } from './src/lib/link-card.ts';
 import { breaksPlugin, mathPlugin } from './src/lib/markdown.ts';
 
-// リンクカードの取得結果をファイルに書くのは、公開用のビルド (`astro build`) のときだけ。
-// 開発サーバー (`astro dev`) は下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る
-const linkCardPlugin = createLinkCardPlugin({
-  cacheFile: 'src/data/link-cards.json',
-  save: process.argv[2] === 'build',
-});
+// Astro の中では、リンクカードの取得結果をファイルに書かない (保存済みの分を読み、ない分はその場で取得して表示する)。
+// 開発サーバーは下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る。
+// 保存するのは、公開した記事だけを読む `npm run post:publish` と `npm run link-cards` (scripts/link-cards.mjs)
+const linkCardPlugin = createLinkCardPlugin({ cacheFile: 'src/data/link-cards.json', save: false });
 
 export default defineConfig({
   site: 'https://blog.sudy.me',

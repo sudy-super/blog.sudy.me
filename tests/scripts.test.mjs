@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
 import { createDraft } from '../scripts/new-post.mjs';
 import { localDate, publishDraft } from '../scripts/publish-post.mjs';
+import { saveLinkCards } from '../scripts/link-cards.mjs';
 
 let drafts;
 let posts;
@@ -89,4 +91,45 @@ test('publishDraft は、公開先に同じ slug があるとき、下書きが�
   await assert.rejects(publishDraft('../dup', drafts, posts, now));
   assert.equal(await fs.readFile(path.join(posts, 'dup', 'index.md'), 'utf8'), '公開済み');
   assert.equal(await fs.readFile(path.join(drafts, 'dup', 'index.md'), 'utf8'), '---\ntitle: "下書き"\n---\n');
+});
+
+// 記事の中の URL だけの行について、相手のページの情報を取得して保存する (Astro のビルドを通さない)
+const servePage = async (title) => {
+  const server = http.createServer((_, res) =>
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(`<title>${title}</title>`),
+  );
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, url: `http://127.0.0.1:${server.address().port}/` };
+};
+
+test('saveLinkCards は、公開した記事の URL だけの行を取得して保存する', async () => {
+  const { server, url } = await servePage('相手のページ');
+  const cacheFile = path.join(posts, '..', 'link-cards.json');
+  await fs.writeFile(cacheFile, '{}\n');
+  await fs.mkdir(path.join(posts, 'a'));
+  await fs.writeFile(path.join(posts, 'a', 'index.md'), `---\ntitle: "A"\ndate: 2026-12-11\n---\n\n${url}\n\n- ${url}x\n`);
+  await writeDraft('d', `---\ntitle: "下書き"\n---\n\n${url}draft\n`);
+  try {
+    await saveLinkCards(posts, cacheFile);
+    // 本文の直下の URL だけ。箇条書きの中の URL と、下書きの URL は入らない
+    assert.deepEqual(JSON.parse(await fs.readFile(cacheFile, 'utf8')), {
+      [url]: { url, title: '相手のページ', site: '127.0.0.1' },
+    });
+  } finally {
+    server.close();
+  }
+});
+
+test('publishDraft のあとに saveLinkCards を呼ぶと、公開した記事の URL が保存される', async () => {
+  const { server, url } = await servePage('公開した記事が参照するページ');
+  const cacheFile = path.join(posts, '..', 'link-cards.json');
+  await fs.writeFile(cacheFile, '{}\n');
+  await writeDraft('hello', `---\ntitle: "題名"\n---\n\n${url}\n`);
+  try {
+    await publishDraft('hello', drafts, posts, now);
+    await saveLinkCards(posts, cacheFile);
+    assert.deepEqual(Object.keys(JSON.parse(await fs.readFile(cacheFile, 'utf8'))), [url]);
+  } finally {
+    server.close();
+  }
 });

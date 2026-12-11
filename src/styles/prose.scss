@@ -344,6 +344,11 @@
       margin: 0.5rem 0;
     }
 
+    // 番号も、注釈の文章と同じ色にする (本文の箇条書きの印は薄い色)
+    li::marker {
+      color: inherit;
+    }
+
     [data-footnote-backref] {
       text-decoration: none;
     }

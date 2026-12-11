@@ -78,15 +78,11 @@
     margin-top: 0.25rem;
   }
 
-  li::marker {
-    color: var(--color-muted);
-  }
-
+  // 箇条書きの印、番号、引用の文字は、本文と同じ色にする (薄くしない)
   blockquote {
     margin-inline: 0;
     padding-left: 1.25rem;
     border-left: 2px solid var(--color-border);
-    color: var(--color-muted);
 
     > :first-child {
       margin-top: 0;
@@ -313,6 +309,9 @@
   [data-footnote-ref] {
     padding: 0 0.15em;
     text-decoration: none;
+    // 注釈の一覧の矢印から戻ったとき、番号を画面の上端ではなく中央に出す。
+    // 飛び先は「scroll-padding-top (ヘッダーの高さ) + この値」の位置に来るので、合わせて画面の半分になるようにする
+    scroll-margin-top: calc(50dvh - #{$header-height} - 0.5em);
 
     &::before {
       content: '[';
@@ -342,11 +341,6 @@
 
     p {
       margin: 0.5rem 0;
-    }
-
-    // 番号も、注釈の文章と同じ色にする (本文の箇条書きの印は薄い色)
-    li::marker {
-      color: inherit;
     }
 
     [data-footnote-backref] {

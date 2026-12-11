@@ -74,18 +74,20 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     </article>
     {
       toc.length >= 2 && (
-        <nav class="toc" aria-labelledby="toc-title">
-          <p class="toc__title" id="toc-title">
-            目次
-          </p>
-          <ol>
-            {toc.map((h) => (
-              <li class:list={['toc__item', { 'toc__item--sub': h.depth === 3 }]}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <div class="toc-rail">
+          <nav class="toc" aria-labelledby="toc-title">
+            <p class="toc__title" id="toc-title">
+              目次
+            </p>
+            <ol>
+              {toc.map((h) => (
+                <li class:list={['toc__item', { 'toc__item--sub': h.depth === 3 }]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
       )
     }
   </div>
@@ -104,17 +106,15 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 <style lang="scss">
   @use '../styles/variables' as *;
 
-  // 本文を画面の中央に置く。左右に同じ幅の列を取り、目次は右の列に入れる (目次があってもなくても、本文の位置は変わらない)
+  // 本文を画面の中央に置く。目次は、この入れ物の右の外へはみ出させて置くので、本文の位置に影響しない (itsu.dev と同じ作り)
   .article-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, $content-width) minmax(0, 1fr);
-    align-items: start;
-    margin-top: 0.5rem;
+    position: relative;
+    max-width: $content-width;
+    margin: 0.5rem auto 0;
   }
 
   .article {
-    grid-column: 2;
-    // 長いコードや表が、本文の列を押し広げないようにする
+    // 長いコードや表が、本文を押し広げないようにする
     min-width: 0;
   }
 
@@ -211,11 +211,21 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
+  // 目次の置き場。本文の右の外に、本文と同じ高さで取る (中の目次が、この中で画面に貼り付く)
+  .toc-rail {
+    // 幅は itsu.dev と同じ式: 本文の脇の余り (画面 - 本文) / 2 から、間隔と外側の余白を引いた分。最小と最大の間で伸び縮みする
+    --toc-width: clamp(
+      #{$toc-min-width},
+      calc((100vw - #{$content-width}) / 2 - #{$toc-gap + $toc-outer-margin}),
+      #{$toc-max-width}
+    );
+    position: absolute;
+    inset-block: 0;
+    left: calc(100% + #{$toc-gap});
+    width: var(--toc-width);
+  }
+
   .toc {
-    grid-column: 3;
-    // % は右の列の幅。余った幅は、まず目次 (最大 $toc-width)、次に本文との間隔 (最大 $layout-gap) に回す
-    width: min($toc-width, calc(100% - #{$layout-min-gap}));
-    margin-left: clamp($layout-min-gap, calc(100% - #{$toc-width}), $layout-gap);
     position: sticky;
     // 上端のぼかしの帯 (z-index: 20) より上に置き、目次がぼけないようにする
     z-index: 21;
@@ -322,7 +332,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 
   // 本文と目次が並ばない幅では、目次を出さない
   @media (max-width: #{$toc-breakpoint - 0.0625rem}) {
-    .toc {
+    .toc-rail {
       display: none;
     }
   }

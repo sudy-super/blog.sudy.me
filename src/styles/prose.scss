@@ -176,10 +176,9 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する (GitHub の Markdown、Tailwind Typography、Zenn と同じ)
   th {
-    font-size: $text-small;
     font-weight: 700;
-    color: var(--color-muted);
   }
 
   // --- 数式

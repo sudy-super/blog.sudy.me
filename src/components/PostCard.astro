@@ -27,6 +27,8 @@ const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
 </a>
 
 <style lang="scss">
+  @use '../styles/variables' as *;
+
   .post-card {
     display: flex;
     flex-direction: column;
@@ -51,14 +53,13 @@ const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
     align-items: center;
     gap: 0.625rem;
     margin-top: 0.875rem;
-    font-size: 0.8125rem;
+    font-size: $text-small;
     line-height: 1.5;
     color: var(--color-muted);
   }
 
   .post-card__title {
     margin-top: 0.25rem;
-    font-size: 1.0625rem;
     font-weight: 700;
     line-height: 1.55;
     letter-spacing: -0.01em;

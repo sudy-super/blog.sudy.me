@@ -31,26 +31,26 @@
     margin: 3.25rem 0 1.5rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--color-border);
-    font-size: 1.75rem;
+    font-size: $text-h2;
   }
 
   h3 {
     margin: 2.25rem 0 1rem;
-    font-size: 1.375rem;
+    font-size: $text-h3;
   }
 
   h4 {
     margin: 2rem 0 0.75rem;
-    font-size: 1.125rem;
+    font-size: $text-h4;
   }
 
   @media (max-width: 37.5rem) {
     h2 {
-      font-size: 1.5rem;
+      font-size: $text-h2-narrow;
     }
 
     h3 {
-      font-size: 1.25rem;
+      font-size: $text-h3-narrow;
     }
   }
 
@@ -114,7 +114,7 @@
     display: block;
     margin-top: 0.75rem;
     text-align: center;
-    font-size: 0.875rem;
+    font-size: $text-small;
     font-style: normal;
     line-height: 1.6;
     color: var(--color-muted);
@@ -123,7 +123,7 @@
   // --- コード
   code {
     font-family: $font-mono;
-    font-size: 0.875em;
+    font-size: $text-small;
   }
 
   :not(pre) > code {
@@ -138,7 +138,6 @@
     border-radius: 0.5rem;
     background: var(--color-code-bg);
     color: var(--color-code-text);
-    font-size: 0.9375rem;
     line-height: 1.75;
     // 長い行は、ページではなくこの枠の中で横に動かす
     overflow-x: auto;
@@ -158,7 +157,6 @@
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
-    font-size: 0.9375rem;
     line-height: 1.6;
     // 表の中では語の途中で折り返さず、収まらない分は枠の中で横に動かす
     overflow-wrap: normal;
@@ -172,7 +170,7 @@
   }
 
   th {
-    font-size: 0.8125rem;
+    font-size: $text-small;
     font-weight: 700;
     color: var(--color-muted);
   }
@@ -252,19 +250,18 @@
   }
 
   .link-card__title {
-    font-size: 0.9375rem;
     font-weight: 700;
     -webkit-line-clamp: 2;
   }
 
   .link-card__description {
-    font-size: 0.8125rem;
+    font-size: $text-small;
     color: var(--color-muted);
     -webkit-line-clamp: 2;
   }
 
   .link-card__site {
-    font-size: 0.75rem;
+    font-size: $text-small;
     color: var(--color-muted);
   }
 
@@ -301,7 +298,7 @@
   sup {
     position: relative;
     top: -0.5em;
-    font-size: 0.75em;
+    font-size: $text-tiny;
     line-height: 0;
     vertical-align: baseline;
   }
@@ -327,7 +324,7 @@
     padding-top: 1.5rem;
     border-top: 1px solid var(--color-border);
     // 文字は小さくするが、色は本文と同じにする (小さくて薄いと読みにくい)
-    font-size: 0.875rem;
+    font-size: $text-small;
 
     h2 {
       // 見出しは読み上げにだけ伝える
@@ -363,7 +360,7 @@
   box-shadow:
     0 1px 6px rgb(15 20 29 / 10%),
     0 10px 32px rgb(15 20 29 / 14%);
-  font-size: 0.875rem;
+  font-size: $text-small;
   line-height: 1.7;
 
   p {

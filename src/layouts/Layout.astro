@@ -100,13 +100,12 @@ const url = new URL(Astro.url.pathname, Astro.site);
     pointer-events: none;
   }
 
-  // 本文が画面の上端に近づくと、ぼやけていく帯。値の根拠は tasks/design.md の「上端のぼかし」
-  // - 人はぼかしの差を比で感じるので、半径は帯の下端からの距離に対して倍々に増やす
-  // - 16px の文字は半径 1.5〜2px で読めなくなり始めるので、最初の 1 行はそれ以下に抑える
-  // - 切り替えボタンの下端 (上端から 52px) より上は、最大のまま一定にする
+  // 本文が画面の上端に近づくと、地の色に溶けて消えていく帯 (iOS の画面の上端と同じ見え方)。
+  // 主役は地の色の膜で、上へ行くほど濃くなり、上端の近くで地の色だけになる。ぼかしは、縁を和らげる程度に弱く添える。
+  // 値の根拠は tasks/design.md の「上端のぼかし」
   // ぼかしの層の数。Layout の span は、これに地の色の膜の 1 枚を足した数にする
   $blur-layers: 5;
-  $blur-max: 12px;
+  $blur-max: 4px;
   // 1 層が現れきるまでの距離。5 層で 50px (本文の約 1.7 行) かけて、鮮明から最大までぼける
   $blur-step: 0.625rem;
   // 上端からこの高さまでは、最大のまま一定にする (切り替えボタンの下端 52px の少し下まで)
@@ -151,12 +150,17 @@ const url = new URL(Astro.url.pathname, Astro.site);
       }
     }
 
-    // 最後の 1 枚は、ぼかしではなく、地の色へ薄く溶かす膜 (上端で内容が途切れて見えるちらつきを隠す)
+    // 最後の 1 枚は、地の色の膜。下端から上へ、最初はゆるやかに、上へ行くほど急に濃くなり、
+    // 移り変わりの上端で地の色だけになる (その上の、切り替えボタンの高さは地の色で覆う)
     > span:last-child {
+      $fade: $blur-step * $blur-layers;
       background: linear-gradient(
         to top,
         transparent,
-        color-mix(in srgb, var(--color-bg) 30%, transparent) #{$blur-step * $blur-layers}
+        color-mix(in srgb, var(--color-bg) 20%, transparent) #{$fade * 0.25},
+        color-mix(in srgb, var(--color-bg) 50%, transparent) #{$fade * 0.5},
+        color-mix(in srgb, var(--color-bg) 85%, transparent) #{$fade * 0.75},
+        var(--color-bg) $fade
       );
     }
 

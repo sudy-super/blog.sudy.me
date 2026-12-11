@@ -1,4 +1,4 @@
-// 記事のページの動き: 目次の強調、コードのコピー、注釈の吹き出し、シェア
+// 記事のページの動き: 目次の強調、注釈の吹き出し、シェア
 
 export {};
 
@@ -39,32 +39,6 @@ if (tocLinks.length) {
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
   update();
-}
-
-// --- コード: 右上にコピーのボタンを足す
-const COPY_ICONS =
-  '<svg class="copy-button__copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>' +
-  '<svg class="copy-button__done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-for (const pre of prose.querySelectorAll<HTMLPreElement>('pre')) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'code-block';
-  pre.replaceWith(wrapper);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'copy-button';
-  button.setAttribute('aria-label', 'コードをコピー');
-  button.innerHTML = COPY_ICONS;
-  button.addEventListener('click', async () => {
-    const copied = await copy(pre.querySelector('code')!.innerText);
-    // 写せたときだけ、絵をチェックの印に替える。写せなかったときは、読み上げ用の説明で伝える
-    if (copied) button.dataset.copied = '';
-    button.setAttribute('aria-label', copied ? 'コピーしました' : 'コピーできませんでした');
-    setTimeout(() => {
-      delete button.dataset.copied;
-      button.setAttribute('aria-label', 'コードをコピー');
-    }, 2000);
-  });
-  wrapper.append(pre, button);
 }
 
 // --- 注釈: 番号にマウスを載せる、フォーカスする、タップすると、注釈の文章を出す

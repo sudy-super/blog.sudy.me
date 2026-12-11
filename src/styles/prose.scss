@@ -136,16 +136,8 @@
     background: var(--color-surface);
   }
 
-  .code-block {
-    position: relative;
-    margin: 1.5rem 0;
-
-    pre {
-      margin: 0;
-    }
-  }
-
   pre {
+    margin: 1.5rem 0;
     padding: 1.125rem 1.25rem;
     border-radius: 0.5rem;
     background: var(--color-code-bg);
@@ -161,53 +153,6 @@
   // 常に暗い配色用の色を使う
   .astro-code span {
     color: var(--shiki-dark);
-  }
-
-  .copy-button {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 0.375rem;
-    background: rgb(255 255 255 / 10%);
-    color: var(--color-code-text);
-    // 普段は隠し、コードにマウスを載せたときとキーボードで選んだときに出す
-    opacity: 0;
-
-    &:hover {
-      background: rgb(255 255 255 / 18%);
-    }
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    // 写した直後だけ、紙の絵をチェックの印に替える
-    &:not([data-copied]) .copy-button__done,
-    &[data-copied] .copy-button__copy {
-      display: none;
-    }
-  }
-
-  .code-block:hover .copy-button,
-  .copy-button:focus-visible {
-    opacity: 1;
-  }
-
-  // タッチの端末にはマウスを載せる操作がないので、常に出す
-  @media (hover: none) {
-    .copy-button {
-      opacity: 1;
-    }
   }
 
   // --- 表。縦の線は引かず、行の下の線だけで区切る

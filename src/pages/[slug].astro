@@ -213,10 +213,10 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 
   // 目次の置き場。本文の右の外に、本文と同じ高さで取る (中の目次が、この中で画面に貼り付く)
   .toc-rail {
-    // 幅は itsu.dev と同じ式: 本文の脇の余り (画面 - 本文) / 2 から、間隔と外側の余白を引いた分。最小と最大の間で伸び縮みする
+    // 幅は itsu.dev と同じ式: 本文の脇の余り (画面 - 本文) / 2 から、間隔と外側の余白 (どちらも $toc-gap) を引いた分。最小と最大の間で伸び縮みする
     --toc-width: clamp(
       #{$toc-min-width},
-      calc((100vw - #{$content-width}) / 2 - #{$toc-gap + $toc-outer-margin}),
+      calc((100vw - #{$content-width}) / 2 - #{$toc-gap * 2}),
       #{$toc-max-width}
     );
     position: absolute;

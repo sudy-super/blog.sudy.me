@@ -3,17 +3,16 @@ $content-width: 45rem; // 720px。本文 16px で 1 行 45 字
 // 目次の幅の決め方は itsu.dev と同じ: 本文の脇の余りに合わせて最小から最大の間で伸び縮みし、本文との間隔は固定
 $toc-max-width: 16rem;
 $toc-min-width: 12.5rem;
-$toc-gap: 3rem;
-// 目次の外側 (画面の端の側) に残す余白の最小
-$toc-outer-margin: 1.5rem;
+// 本文と目次の間隔。目次の外側 (画面の端の側) に残す余白の最小も、同じ値にする
+$toc-gap: 2.25rem;
 $page-padding: 1.25rem;
 // ヘッダーの高さ (上下の余白 1.25rem x 2 + ボタン 2rem)
 $header-height: 4.5rem;
 $wide-width: 68rem; // 一覧の最大幅
 
 // 目次を消す幅。本文の脇の余りは (画面 - 本文) の半分。
-// そこに間隔、最小の目次、外側の余白が収まらなくなる手前: 45 + (3 + 12.5 + 1.5) x 2 = 79rem (1264px)
-$toc-breakpoint: $content-width + ($toc-gap + $toc-min-width + $toc-outer-margin) * 2;
+// そこに間隔、最小の目次、外側の余白が収まらなくなる手前: 45 + (2.25 + 12.5 + 2.25) x 2 = 79rem (1264px)
+$toc-breakpoint: $content-width + ($toc-gap + $toc-min-width + $toc-gap) * 2;
 
 $font-sans: 'Noto Sans JP', sans-serif;
 $font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;

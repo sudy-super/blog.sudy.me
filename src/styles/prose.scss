@@ -405,32 +405,27 @@
   }
 }
 
-// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する。
-// Material Design 3 の、文章の入るツールチップ (rich tooltip) の指定どおりに作る:
-// 面は surface-container、文字は on-surface-variant、角は 12px、最大幅 320px、
-// 余白は上下 4px・左右 16px (見出しもボタンもない場合の値)、文字は 14px / 行の高さ 20px、影は level2
+// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
 .footnote-popover {
   position: absolute;
   // 上端のぼかしの帯 (z-index: 20) より上
   z-index: 30;
-  max-width: min(20rem, calc(100vw - 2rem));
-  padding: 0.25rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  // on-surface-variant は、本文の色と薄い文字の色の中間。面とのコントラスト比を、指定の値 (明 8.1、暗 9.6) に合わせる
-  color: color-mix(in srgb, var(--color-text), var(--color-muted));
-  // level2 の影: 近い影 (不透明度 30%) と、周囲の影 (不透明度 15%) の 2 つ
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-raised);
+  // 枠線も、線に見える 1px の輪郭も付けず、ぼかした影だけで地から浮かせる。
+  // 近くて濃い影が縁を示し、遠くて薄い影が高さを示す
   box-shadow:
-    0 1px 2px 0 rgb(0 0 0 / 30%),
-    0 2px 6px 2px rgb(0 0 0 / 15%);
+    0 1px 6px rgb(15 20 29 / 10%),
+    0 10px 32px rgb(15 20 29 / 14%);
   font-size: 0.875rem;
-  line-height: 1.25rem;
+  line-height: 1.7;
 
   p {
     margin: 0;
   }
 
-  // リンクは primary (このサイトでは差し色)
   a {
     color: var(--color-accent);
   }

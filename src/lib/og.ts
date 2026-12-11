@@ -90,7 +90,8 @@ export async function renderOgSvg(title: string): Promise<string> {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      padding: '72px 80px 64px',
+      // 題名の上は 112px 空ける (画像の高さの 18%)
+      padding: '112px 80px 64px',
       background: BACKGROUND,
       fontFamily: fonts.map((font) => font.name).join(', '),
       fontWeight: 700,

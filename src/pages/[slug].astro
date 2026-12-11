@@ -117,7 +117,8 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   .article-layout {
     position: relative;
     max-width: $content-width;
-    margin: 0.5rem auto 0;
+    // 題名の上は、切り替えボタンの下から 84px 空ける (PocoPota の題名の位置と同じくらい)
+    margin: 4rem auto 0;
   }
 
   .article {
@@ -238,7 +239,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     position: sticky;
     // 上端のぼかしの帯 (z-index: 20) より上に置き、目次がぼけないようにする
     z-index: 21;
-    // 最初の位置 (ヘッダーの下 + .article-layout の上の余白) と同じにして、スクロールしても動かさない
+    // 最初は題名と同じ高さにあり、スクロールすると、ヘッダーのすぐ下まで上がって貼り付く
     top: $header-height + 0.5rem;
     max-height: calc(100vh - #{$header-height} - 2rem);
     overflow-y: auto;

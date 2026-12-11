@@ -66,6 +66,14 @@ test('表は、スクリプトなしでもページを横に広げない指定�
   assert.match(css, /table \{[^}]*display: block;[^}]*overflow-x: auto;/s);
 });
 
+test('表のマスの中の数式には、幅の上限と負の余白を付けない (付けると、列でいちばん幅の広い式の右端が切れる)', () => {
+  const css = read('src/styles/prose.scss');
+  // 文中の数式を入れ物の幅に抑える指定 (max-width と、添字のための負の余白) の対象から、表のマスの中を外してある
+  const rule = css.match(/\n  ([^\n{]*\.katex[^\n{]*) \{\n    display: inline-block;\n    max-width: 100%;/);
+  assert.ok(rule, '文中の数式を入れ物の幅に抑える指定が見つからない');
+  assert.match(rule[1], /:not\(:is\(th, td\) \*\)/);
+});
+
 test('.gitignore は、深い階層の同名のフォルダ (slug が tasks の記事など) を外さない', () => {
   for (const line of ['/dist', '/tasks', '/node_modules']) assert.ok(read('.gitignore').split('\n').includes(line), line);
 });

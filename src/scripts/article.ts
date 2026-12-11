@@ -89,8 +89,10 @@ function showFootnote(ref: HTMLAnchorElement) {
   const rect = ref.getBoundingClientRect();
   const margin = 16;
   const left = Math.max(margin, Math.min(rect.left, window.innerWidth - popover.offsetWidth - margin));
-  const below = rect.bottom + 8;
-  const top = below + popover.offsetHeight > window.innerHeight ? rect.top - popover.offsetHeight - 8 : below;
+  // 番号との間隔 4px は、Material Design 3 のツールチップの指定
+  const gap = 4;
+  const below = rect.bottom + gap;
+  const top = below + popover.offsetHeight > window.innerHeight ? rect.top - popover.offsetHeight - gap : below;
   popover.style.left = `${left + window.scrollX}px`;
   popover.style.top = `${top + window.scrollY}px`;
 }

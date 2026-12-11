@@ -405,27 +405,34 @@
   }
 }
 
-// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
+// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する。
+// Material Design 3 の、文章の入るツールチップ (rich tooltip) の指定どおりに作る:
+// 面は surface-container、文字は on-surface-variant、角は 12px、最大幅 320px、
+// 余白は上下 4px・左右 16px (見出しもボタンもない場合の値)、文字は 14px / 行の高さ 20px、影は level2
 .footnote-popover {
   position: absolute;
   // 上端のぼかしの帯 (z-index: 20) より上
   z-index: 30;
-  max-width: min(24rem, calc(100vw - 2rem));
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  // 枠線も影も付けず、配色の向き (明るい配色なら明るい面) も変えずに、地の色の差で見分ける
-  background: var(--color-overlay);
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.25rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  // on-surface-variant は、本文の色と薄い文字の色の中間。面とのコントラスト比を、指定の値 (明 8.1、暗 9.6) に合わせる
+  color: color-mix(in srgb, var(--color-text), var(--color-muted));
+  // level2 の影: 近い影 (不透明度 30%) と、周囲の影 (不透明度 15%) の 2 つ
+  box-shadow:
+    0 1px 2px 0 rgb(0 0 0 / 30%),
+    0 2px 6px 2px rgb(0 0 0 / 15%);
   font-size: 0.875rem;
-  line-height: 1.7;
+  line-height: 1.25rem;
 
   p {
     margin: 0;
   }
 
-  // 差し色は、この地の上では文字として読むのにコントラストが足りない (明るい配色で 4.14) ので、文字と同じ色にして下線で示す
+  // リンクは primary (このサイトでは差し色)
   a {
-    color: inherit;
-    text-decoration: underline;
+    color: var(--color-accent);
   }
 
   [data-footnote-backref] {

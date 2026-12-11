@@ -303,6 +303,13 @@
     > .twitter-tweet {
       margin: 0 auto !important;
     }
+
+    // 埋め込みの中のページは、配色を light と宣言している (暗い見た目のときも)。
+    // 枠の側が dark だと、宣言が食い違うので、ブラウザは透明ではなく白い地で描き、角の丸みの外が白く見える
+    // (CSS の仕様: css-color-adjust)。枠の側を light にそろえて、透明のままにする
+    iframe {
+      color-scheme: light;
+    }
   }
 
   // --- Adventar のカレンダーの埋め込み (高さは、Adventar の公式の窓口が返した値を height 属性に入れてある)

@@ -13,7 +13,7 @@
   blockquote,
   details,
   pre,
-  .table-scroll,
+  table,
   .link-card,
   .katex-display {
     margin: 1.5rem 0;
@@ -211,11 +211,11 @@
   }
 
   // --- 表。縦の線は引かず、行の下の線だけで区切る
-  .table-scroll {
-    overflow-x: auto;
-  }
-
   table {
+    // 列が多い表は、ページではなく表の中で横に動かす (スクリプトに頼らない)
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     font-size: 0.9375rem;
     line-height: 1.6;
@@ -239,6 +239,19 @@
   // --- 数式
   .katex {
     font-size: 1.1em;
+  }
+
+  // 文中の数式は、途中で折り返せない 1 つの塊として描かれる。段落より長い式がページを横に広げないよう、
+  // 段落の幅を上限にして、収まらない分は式の中で横に動かす (短い式は、これまでどおり文の中に並ぶ)
+  :not(.katex-display) > .katex {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    // overflow-x を auto にすると、縦方向も切られる。下付きや上付きの字は式の箱から上下左右に少しはみ出すので、
+    // その分を箱の内側の余白として取り込み、同じ量の負の余白で、行の高さと字の間隔への影響を打ち消す
+    padding: 0.25em 0.15em;
+    margin: -0.25em -0.15em;
+    vertical-align: bottom;
   }
 
   .katex-display {

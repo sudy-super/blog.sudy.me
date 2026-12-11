@@ -7,12 +7,12 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build --force",
     "preview": "astro preview",
     "check": "astro check",
     "post:new": "node scripts/new-post.mjs",
     "post:publish": "node scripts/publish-post.mjs",
-    "test": "astro build && node --test tests/"
+    "test": "astro build --force && node --test tests/"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",

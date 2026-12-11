@@ -4,7 +4,10 @@ const button = document.querySelector<HTMLButtonElement>('.theme-toggle')!;
 
 function apply(theme: string) {
   root.dataset.theme = theme;
-  localStorage.setItem('theme', theme);
+  // localStorage を禁止しているブラウザでは、選択を覚えられない (切り替えそのものは働く)
+  try {
+    localStorage.setItem('theme', theme);
+  } catch {}
 }
 
 button.addEventListener('click', () => {

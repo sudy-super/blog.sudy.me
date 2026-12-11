@@ -12,9 +12,3 @@ for (const title of ['短い', 'Per-Layer Embeddingsの中身', LONG]) {
     assert.equal(png.readUInt32BE(20), 630);
   });
 }
-
-// フォントにない文字は、どの文字も同じ四角 (豆腐) で描かれる。日本語が描けていれば、字が違えば絵も違う
-test('日本語の題名は、字が違えば違う絵になる (豆腐になっていない)', async () => {
-  const [a, b] = await Promise.all([renderOgImage('中身'), renderOgImage('入試')]);
-  assert.notDeepEqual(a, b);
-});

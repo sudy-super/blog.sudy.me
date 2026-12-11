@@ -3,7 +3,6 @@ import { defineMdastPlugin } from 'satteri';
 
 export type LinkMeta = { url: string; title: string; description?: string; image?: string; site: string };
 
-const CACHE_FILE = 'src/data/link-cards.json';
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 1_000_000;
 
@@ -85,49 +84,70 @@ async function fetchMeta(url: string): Promise<LinkMeta> {
     size += chunk.length;
     if (size >= MAX_BYTES) break;
   }
-  const meta = parseMeta(Buffer.concat(chunks).subarray(0, MAX_BYTES).toString('utf8'), url);
+  // UTF-8 として読めないページ (Shift_JIS など) は、文字化けした題名を保存せずに失敗させる。
+  // 上限で切った位置が文字の途中でも失敗しないよう、stream: true で末尾の半端なバイトを無視する
+  const bytes = Buffer.concat(chunks).subarray(0, MAX_BYTES);
+  const meta = parseMeta(new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true }), url);
   if (!meta) throw new Error('題名を取得できません');
   return meta;
 }
 
-// 取得結果はリポジトリ内のファイルに残す。保存済みの URL は再取得しないので、相手のページが消えてもカードは残る
-let cache: Promise<Record<string, LinkMeta>> | undefined;
-const loadCache = () => (cache ??= fs.readFile(CACHE_FILE, 'utf8').then(JSON.parse));
-const pending = new Map<string, Promise<LinkMeta | null>>();
+type Options = {
+  // 取得結果を置くファイル。リポジトリに入れてコミットする
+  cacheFile: string;
+  // 新しく取得した分をファイルに書くか。公開用のビルドでだけ書く。
+  // 開発サーバーは下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る
+  save: boolean;
+};
 
-function resolveMeta(url: string): Promise<LinkMeta | null> {
-  if (!pending.has(url))
-    pending.set(
-      url,
-      loadCache().then(async (stored) => {
-        if (stored[url]) return stored[url];
-        try {
-          stored[url] = await fetchMeta(url);
-        } catch (e) {
-          // ユーザーが認めた例外: 他人のサイトが落ちていてもビルドを止めず、ただのリンクとして出す。
-          // 失敗は保存しないので、次のビルドでまた試す
-          console.warn(`[link-card] ${url} を取得できません: ${e instanceof Error ? e.message : e}`);
-          return null;
-        }
-        const sorted = Object.fromEntries(Object.entries(stored).sort(([a], [b]) => a.localeCompare(b)));
-        await fs.writeFile(CACHE_FILE, `${JSON.stringify(sorted, null, 2)}\n`);
-        return stored[url];
-      }),
-    );
-  return pending.get(url)!;
+// 保存した URL は取得し直さないので、相手のページが消えてもカードは残る
+export function createLinkCardPlugin({ cacheFile, save }: Options) {
+  let cache: Promise<Record<string, LinkMeta>> | undefined;
+  const loadCache = () => (cache ??= fs.readFile(cacheFile, 'utf8').then(JSON.parse));
+  // 同じ URL を複数の記事が同時に取得しないよう、取得中の約束を共有する
+  const pending = new Map<string, Promise<LinkMeta | null>>();
+  // ファイルへの書き込みを 1 つずつ順に行う (並んで書くと、互いの結果を上書きする)
+  let writing: Promise<void> = Promise.resolve();
+
+  function resolveMeta(url: string): Promise<LinkMeta | null> {
+    if (!pending.has(url))
+      pending.set(
+        url,
+        loadCache().then(async (stored) => {
+          if (stored[url]) return stored[url];
+          try {
+            stored[url] = await fetchMeta(url);
+          } catch (e) {
+            // ユーザーが認めた例外: 他人のサイトが落ちていてもビルドを止めず、ただのリンクとして出す。
+            // 失敗は保存しないので、次のビルドでまた試す
+            console.warn(`[link-card] ${url} を取得できません: ${e instanceof Error ? e.message : e}`);
+            return null;
+          }
+          if (save) {
+            writing = writing.then(() => {
+              const sorted = Object.fromEntries(Object.entries(stored).sort(([a], [b]) => a.localeCompare(b)));
+              return fs.writeFile(cacheFile, `${JSON.stringify(sorted, null, 2)}\n`);
+            });
+            await writing;
+          }
+          return stored[url];
+        }),
+      );
+    return pending.get(url)!;
+  }
+
+  return defineMdastPlugin({
+    name: 'link-card',
+    async paragraph(node, ctx) {
+      // URL だけの行: 本文の直下の段落で (箇条書き、引用、脚注の中は対象外)、子がリンク 1 つ、その文字が URL そのもの
+      if (ctx.parent(node)?.type !== 'root' || node.children.length !== 1) return;
+      const [link] = node.children;
+      if (link.type !== 'link' || link.children.length !== 1) return;
+      const [text] = link.children;
+      if (text.type !== 'text' || text.value !== link.url || !httpUrl(link.url, link.url)) return;
+
+      const meta = await resolveMeta(link.url);
+      if (meta) return { raw: renderCard(meta), mdxExpressions: false };
+    },
+  });
 }
-
-export const linkCardPlugin = defineMdastPlugin({
-  name: 'link-card',
-  async paragraph(node) {
-    // URL だけの行: 段落の子がリンク 1 つで、その文字が URL そのもの
-    if (node.children.length !== 1) return;
-    const [link] = node.children;
-    if (link.type !== 'link' || link.children.length !== 1) return;
-    const [text] = link.children;
-    if (text.type !== 'text' || text.value !== link.url || !httpUrl(link.url, link.url)) return;
-
-    const meta = await resolveMeta(link.url);
-    if (meta) return { raw: renderCard(meta), mdxExpressions: false };
-  },
-});

@@ -2,8 +2,15 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
-import { linkCardPlugin } from './src/lib/link-card.ts';
+import { createLinkCardPlugin } from './src/lib/link-card.ts';
 import { breaksPlugin, mathPlugin } from './src/lib/markdown.ts';
+
+// リンクカードの取得結果をファイルに書くのは、公開用のビルド (`astro build`) のときだけ。
+// 開発サーバー (`astro dev`) は下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る
+const linkCardPlugin = createLinkCardPlugin({
+  cacheFile: 'src/data/link-cards.json',
+  save: process.argv[2] === 'build',
+});
 
 export default defineConfig({
   site: 'https://blog.sudy.me',

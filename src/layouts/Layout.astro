@@ -17,9 +17,17 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      // 描画の前に配色を決める。あとから決めると、暗い配色を選んだ人に明るい画面が一瞬見える
-      document.documentElement.dataset.theme =
-        localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      // 描画の前に配色を決める。あとから決めると、暗い配色を選んだ人に明るい画面が一瞬見える。
+      // 保存した選択がなければ、端末の設定に合わせる。localStorage を禁止しているブラウザでは読み出しが例外になるので、
+      // その場合も「保存した選択がない」として扱う
+      {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        document.documentElement.dataset.theme =
+          saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
     </script>
     <title>{pageTitle}</title>
     <link rel="canonical" href={url} />

@@ -1,6 +1,13 @@
-// 記事のページの動き: 目次の強調、コードのコピー、表の横スクロール、注釈の吹き出し、シェア
+// 記事のページの動き: 目次の強調、コードのコピー、注釈の吹き出し、シェア
 
 const prose = document.querySelector<HTMLElement>('.prose')!;
+
+// クリップボードへの書き込みは、権限がないときや http で開いているときに失敗する
+const copy = (text: string) =>
+  navigator.clipboard.writeText(text).then(
+    () => true,
+    () => false,
+  );
 
 // --- 目次: いま読んでいる見出しを強調する
 const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
@@ -46,26 +53,16 @@ for (const pre of prose.querySelectorAll<HTMLPreElement>('pre')) {
   button.setAttribute('aria-label', 'コードをコピー');
   button.innerHTML = COPY_ICONS;
   button.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(pre.querySelector('code')!.innerText);
-    // 絵をチェックの印に替えて、写したことを伝える
-    button.dataset.copied = '';
-    button.setAttribute('aria-label', 'コピーしました');
+    const copied = await copy(pre.querySelector('code')!.innerText);
+    // 写せたときだけ、絵をチェックの印に替える。写せなかったときは、読み上げ用の説明で伝える
+    if (copied) button.dataset.copied = '';
+    button.setAttribute('aria-label', copied ? 'コピーしました' : 'コピーできませんでした');
     setTimeout(() => {
       delete button.dataset.copied;
       button.setAttribute('aria-label', 'コードをコピー');
     }, 2000);
   });
   wrapper.append(pre, button);
-}
-
-// --- 表: 列が多くても、ページではなく表の枠の中で横に動かす
-for (const table of prose.querySelectorAll('table')) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'table-scroll';
-  // キーボードでも横に動かせるようにする
-  wrapper.tabIndex = 0;
-  table.replaceWith(wrapper);
-  wrapper.append(table);
 }
 
 // --- 注釈: 番号にマウスを載せる、フォーカスする、タップすると、注釈の文章を出す
@@ -109,12 +106,13 @@ for (const ref of prose.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref
   ref.addEventListener('mouseleave', hideSoon);
   ref.addEventListener('focus', () => showFootnote(ref));
   ref.addEventListener('blur', hideSoon);
-  // タッチの端末では、1 回目のタップで吹き出しを出し、ページ末尾へは飛ばない
+  // タッチの端末では、タップで吹き出しを出し、ページ末尾へは飛ばない。
+  // タップは focus を先に起こして吹き出しを出すので、ここで「出ていたら消す」をすると 1 回目で消えてしまう。
+  // 消すのは、外側のタップと Esc
   ref.addEventListener('click', (event) => {
     if (!matchMedia('(hover: none)').matches) return;
     event.preventDefault();
-    if (shownFor === ref) hideFootnote();
-    else showFootnote(ref);
+    showFootnote(ref);
   });
 }
 popover.addEventListener('mouseenter', () => clearTimeout(hideTimer));
@@ -137,8 +135,7 @@ function setShareMenu(open: boolean) {
 
 shareButton.addEventListener('click', () => setShareMenu(shareMenu.hasAttribute('hidden')));
 copyItem.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(canonical);
-  copyItem.textContent = 'コピーしました';
+  copyItem.textContent = (await copy(canonical)) ? 'コピーしました' : 'コピーできませんでした';
   setTimeout(() => {
     copyItem.textContent = 'リンクをコピー';
     setShareMenu(false);

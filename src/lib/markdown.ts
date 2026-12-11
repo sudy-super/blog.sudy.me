@@ -3,8 +3,14 @@ import { defineMdastPlugin, type MdastVisitorFn } from 'satteri';
 import type { Delete, Emphasis, Link, Paragraph, PhrasingContent, Strong } from 'mdast';
 
 const renderMath = (displayMode: boolean) => (node: { value: string }) => ({
-  // throwOnError: 数式の誤りを赤字で出さず、ビルドを止める
-  raw: katex.renderToString(node.value, { throwOnError: true, displayMode }),
+  raw: katex.renderToString(node.value, {
+    // 数式の誤りを赤字で出さず、ビルドを止める
+    throwOnError: true,
+    // 数式の中に日本語をそのまま書くとエラーにする。本文の「$10 から $20」を数式と取り違えたまま公開しないため。
+    // 数式の中で日本語を使うときは \text{...} で囲む
+    strict: (code: string) => (code === 'unicodeTextInMathMode' ? 'error' : 'warn'),
+    displayMode,
+  }),
   mdxExpressions: false,
 });
 

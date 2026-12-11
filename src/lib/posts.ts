@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { slugError } from './slug';
 
@@ -15,20 +16,28 @@ export type Post = {
 
 const toPost = (entry: Entry, draft: boolean): Post => ({ slug: entry.id, draft, ...entry.data, entry });
 
-export async function getPosts(): Promise<Post[]> {
-  const published = (await getCollection('posts')).map((e) => toPost(e, false));
-  const drafts = (await getCollection('drafts')).map((e) => toPost(e, true));
+// 記事のフォルダ名は、collection ではなくフォルダの一覧から調べる。
+// 公開用のビルドは下書きを読まないが、名前の誤りと重複は公開する前に知らせたい
+const folders = async (dir: string) =>
+  (await fs.readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
 
-  // 下書きは公開用のビルドに出さないが、名前の誤りは公開する前に知らせる
+async function checkSlugs() {
   const seen = new Set<string>();
-  for (const { slug } of [...published, ...drafts]) {
+  for (const slug of [...(await folders('src/content/posts')), ...(await folders('drafts'))]) {
     const error = slugError(slug);
     if (error) throw new Error(`記事のフォルダ名が不正です: ${error}`);
     if (seen.has(slug)) throw new Error(`"${slug}" が drafts/ と src/content/posts/ の両方にあります`);
     seen.add(slug);
   }
+}
 
-  return [...published, ...(import.meta.env.DEV ? drafts : [])].sort(
+export async function getPosts(): Promise<Post[]> {
+  await checkSlugs();
+  const published = (await getCollection('posts')).map((e) => toPost(e, false));
+  // 公開用のビルドでは、drafts は空 (src/content.config.ts)
+  const drafts = (await getCollection('drafts')).map((e) => toPost(e, true));
+
+  return [...published, ...drafts].sort(
     (a, b) =>
       // 日付のない下書きを先頭に、あとは新しい順
       (b.date?.getTime() ?? Infinity) - (a.date?.getTime() ?? Infinity) || a.slug.localeCompare(b.slug),

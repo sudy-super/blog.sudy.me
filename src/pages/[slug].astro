@@ -18,6 +18,9 @@ const { post } = Astro.props;
 const { Content, headings } = await render(post.entry);
 // 脚注の見出し (id="footnote-label") は目次に出さない
 const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
+// 記号だけの見出し (e.g. `## ???`) は id が空になり、目次から飛べない
+const unnamed = toc.find((h) => !h.slug);
+if (unnamed) throw new Error(`${post.slug}: 見出し「${unnamed.text}」に id を付けられません。文字か数字を含めてください`);
 const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : ogPath(post.slug);
 ---
 

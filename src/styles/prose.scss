@@ -169,15 +169,15 @@
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
-    line-height: 1.6;
     // 表の中では語の途中で折り返さず、収まらない分は枠の中で横に動かす
     overflow-wrap: normal;
     white-space: nowrap;
   }
 
+  // 余白は itsu.dev と同じ (上下 8px、左右 16px)。行間は本文のまま
   th,
   td {
-    padding: 0.625rem 1rem;
+    padding: 0.5rem 1rem;
     border: 1px solid var(--color-border);
   }
 

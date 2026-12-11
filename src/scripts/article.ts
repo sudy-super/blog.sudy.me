@@ -41,6 +41,37 @@ if (tocLinks.length) {
   update();
 }
 
+// --- 目次の開閉: 高さをなめらかに変える (itsu.dev と同じ作り)。
+// 開閉そのものは <details> がする。ここでは、押したときに標準の開閉を止め、高さの動きを付けてから開閉する
+const toc = document.querySelector<HTMLDetailsElement>('details.toc');
+if (toc) {
+  const summary = toc.querySelector('summary')!;
+  let running: Animation | null = null;
+  // 行き先 (開くか閉じるか)。動きの途中は toc.open を開いた状態にしているので、そこからは読まない
+  let opening = toc.open;
+  summary.addEventListener('click', (event) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    event.preventDefault();
+    const from = toc.getBoundingClientRect().height;
+    opening = !opening;
+    running?.cancel();
+    // 開いた高さを測るため、先に開く。閉じるときは「目次」の行の高さまで縮めてから閉じる
+    toc.open = true;
+    const to = opening ? toc.scrollHeight : summary.getBoundingClientRect().height;
+    toc.style.overflow = 'hidden';
+    running = toc.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    running.onfinish = () => {
+      toc.open = opening;
+      toc.style.overflow = '';
+      running = null;
+    };
+  });
+  // 動きを減らす設定のときは、<details> が自分で開閉する。行き先をそれに合わせる
+  toc.addEventListener('toggle', () => {
+    if (!running) opening = toc.open;
+  });
+}
+
 // --- 注釈: 番号にマウスを載せる、フォーカスする、タップすると、注釈の文章を出す
 const popover = document.createElement('div');
 popover.className = 'footnote-popover';

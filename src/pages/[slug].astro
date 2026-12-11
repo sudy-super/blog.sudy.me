@@ -246,20 +246,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     background: var(--color-surface);
     font-size: $text-small;
     line-height: 1.6;
-    // 開閉のとき、中身の高さをなめらかに変える。対応していないブラウザでは、一瞬で開閉する
-    interpolate-size: allow-keywords;
-
-    &::details-content {
-      block-size: 0;
-      overflow-y: clip;
-      transition:
-        block-size 0.24s ease,
-        content-visibility 0.24s allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-    }
+    // 開閉の動きは src/scripts/article.ts で付ける (CSS だけの方法は、Safari と Firefox が未対応)
 
     nav {
       padding: 0 1.25rem 1.375rem;
@@ -317,7 +304,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .toc::details-content,
     .toc__summary svg {
       transition: none;
     }

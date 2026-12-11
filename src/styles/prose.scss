@@ -110,16 +110,19 @@
     display: none;
   }
 
-  // 画像と表の説明文
+  // 画像と表の説明文 (画像の説明文は画像の下、表の説明文は表の上)
   img + br + em,
   .table-caption {
     display: block;
-    margin-top: 0.75rem;
     text-align: center;
     font-size: $text-small;
     font-style: normal;
     line-height: 1.6;
     color: var(--color-muted);
+  }
+
+  img + br + em {
+    margin-top: 0.75rem;
   }
 
   // --- コード
@@ -159,11 +162,20 @@
     color: var(--shiki-dark);
   }
 
-  // --- 表。縦の線は引かず、行の下の線だけで区切る
+  // --- 表。論文の組み方 (LaTeX の booktabs) にならう: 線は、上端、見出しの下、下端の 3 本だけ。
+  // 縦線と行ごとの線は引かない。上端と下端は太く、見出しの下は細く。線の色は文字と同じ
+  $table-rule-heavy: 2px solid var(--color-text);
+  $table-rule-light: 1px solid var(--color-text);
+  // 線に接する側の余白 (線のない行どうしより、少し広く取る)
+  $table-rule-gap: 0.5rem;
+
   table {
     // 列が多い表は、ページではなく表の中で横に動かす (スクリプトに頼らない)
     display: block;
+    // 幅は中身に合わせ、本文の幅に収まるときは中央に置く
+    width: max-content;
     max-width: 100%;
+    margin-inline: auto;
     overflow-x: auto;
     border-collapse: collapse;
     line-height: 1.6;
@@ -174,24 +186,33 @@
 
   th,
   td {
-    padding: 0.625rem 1rem;
-    border-bottom: 1px solid var(--color-border);
+    padding: 0.375rem 1rem;
   }
 
-  // 縦線を引かない表では、見出しの行と中身の境目が弱いので、見出しの下の線だけ 1 段濃くする (Tailwind Typography と同じ作り)
+  // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する
   th {
-    border-bottom-color: var(--color-border-strong);
-  }
-
-  // 表と説明文の間は、画像と説明文の間と同じ 0.75rem にする。
-  // 表の下の余白 (1.5rem) と説明文の上の余白は、大きいほうだけが残るので、差の分を引く
-  table + .table-caption {
-    margin-top: -0.75rem;
-  }
-
-  // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する (GitHub の Markdown、Tailwind Typography、Zenn と同じ)
-  th {
+    padding-block: $table-rule-gap;
+    border-top: $table-rule-heavy;
+    border-bottom: $table-rule-light;
     font-weight: 700;
+  }
+
+  tbody tr:first-child td {
+    padding-top: $table-rule-gap;
+  }
+
+  tbody tr:last-child td {
+    padding-bottom: $table-rule-gap;
+    border-bottom: $table-rule-heavy;
+  }
+
+  // 表の説明文は、表の上に置く。表との間は、画像と説明文の間と同じ 0.75rem
+  .table-caption {
+    margin-bottom: 0.75rem;
+  }
+
+  .table-caption + table {
+    margin-top: 0;
   }
 
   // --- 数式

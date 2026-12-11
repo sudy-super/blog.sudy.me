@@ -10,8 +10,6 @@
   --color-text: #172238;
   --color-muted: #5b6880;
   --color-border: #dde3ec;
-  // 表の見出しの下の線。地との比を、Tailwind Typography の見出しの下の線 (1.48) に合わせる
-  --color-border-strong: #c5cfdc;
   // アイコンの髪と瞳の青
   --color-accent: #2862c8;
   --color-accent-dim: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
@@ -28,7 +26,6 @@
   --color-text: #e3e8f1;
   --color-muted: #93a0b5;
   --color-border: #263042;
-  --color-border-strong: #3a4659;
   --color-accent: #6eb1ff;
   --color-code-bg: #161d2a;
   color-scheme: dark;

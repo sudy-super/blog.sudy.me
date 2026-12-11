@@ -53,8 +53,8 @@ declare module 'mdast' {
   }
 }
 
-// 表の直後の、斜体だけの段落を、表の説明文にする。書き方は「表、空行、*説明文*」。
-// 画像の説明文と違って空行が要る (空行がないと、Markdown の決まりで、その行が表の最後の行になる)。
+// 表の直前の、斜体だけの段落を、表の説明文にする。書き方は「*説明文*、空行、表」。
+// 論文の慣習どおり、表の説明文は表の上に置く (画像の説明文は下)。
 // breaksPlugin のあとに通す (先に通すと、置き換えた要素の中の改行が、改行にならない)
 export const tableCaptionPlugin = defineMdastPlugin({
   name: 'table-caption',
@@ -62,7 +62,7 @@ export const tableCaptionPlugin = defineMdastPlugin({
     const [only] = node.children;
     if (node.children.length !== 1 || only.type !== 'emphasis') return;
     const index = ctx.indexOf(node);
-    if (index === undefined || ctx.parent(node)!.children[index - 1]?.type !== 'table') return;
+    if (index === undefined || ctx.parent(node)!.children[index + 1]?.type !== 'table') return;
     // 斜体の印を外し、中身だけを専用のクラスの段落に入れる
     return { type: 'paragraph', data: { hProperties: { className: ['table-caption'] } }, children: only.children };
   },

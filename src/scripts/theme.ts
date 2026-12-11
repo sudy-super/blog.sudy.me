@@ -1,4 +1,7 @@
 // 最初の配色は Layout.astro の head にあるインラインの処理が決める。ここはボタンの動きだけを持つ
+
+export {};
+
 const root = document.documentElement;
 const button = document.querySelector<HTMLButtonElement>('.theme-toggle')!;
 

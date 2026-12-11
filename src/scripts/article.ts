@@ -1,5 +1,7 @@
 // 記事のページの動き: 目次の強調、コードのコピー、注釈の吹き出し、シェア
 
+export {};
+
 const prose = document.querySelector<HTMLElement>('.prose')!;
 
 // クリップボードへの書き込みは、権限がないときや http で開いているときに失敗する

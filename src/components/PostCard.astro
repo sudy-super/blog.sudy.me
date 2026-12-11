@@ -1,12 +1,15 @@
 ---
 import { Image } from 'astro:assets';
-import { formatDate, ogPath, type Post } from '../lib/posts';
+import { localDate } from '../lib/date';
+import { displayDate, isoDate, ogPath, type Post } from '../lib/posts';
 
 interface Props {
   post: Post;
 }
 
 const { post } = Astro.props;
+// 下書きには公開日がない。公開したときに入る、今日の日付を出す
+const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
 ---
 
 <a class="post-card" href={`/${post.slug}/`}>
@@ -18,7 +21,7 @@ const { post } = Astro.props;
     )
   }
   <span class="post-card__meta">
-    {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
+    <time datetime={isoDate(date)}>{displayDate(date)}</time>
   </span>
   <span class="post-card__title">{post.title}</span>
 </a>

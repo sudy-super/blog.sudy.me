@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
 import { createDraft } from '../scripts/new-post.mjs';
-import { localDate, publishDraft } from '../scripts/publish-post.mjs';
+import { publishDraft } from '../scripts/publish-post.mjs';
+import { localDate } from '../src/lib/date.ts';
 import { saveLinkCards } from '../scripts/link-cards.mjs';
 
 let drafts;

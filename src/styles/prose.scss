@@ -336,6 +336,17 @@
     object-fit: cover;
   }
 
+  // --- X の投稿の埋め込み (src/scripts/tweets.ts)
+  .tweet-embed {
+    margin: 1.5rem 0;
+
+    // X のスクリプトが置く埋め込み (最大 550px) を、画像と同じく中央に寄せる。
+    // 上下の余白は、X のスクリプトが付ける 10px を消して、外側の余白にそろえる
+    > .twitter-tweet {
+      margin: 0 auto !important;
+    }
+  }
+
   // --- 脚注
   [data-footnote-ref] {
     padding: 0 0.15em;

@@ -44,7 +44,9 @@ export async function getPosts(): Promise<Post[]> {
   );
 }
 
-// 項目の `2026-12-11` は UTC の 0 時として読まれるので、UTC のまま取り出せば書いた日付になる
-export const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+// 項目の `2026-12-11` は UTC の 0 時として読まれるので、UTC のまま取り出せば書いた日付になる。
+// isoDate は `<time datetime>` 用 (ハイフンの形が決まり)、displayDate は画面に出す形 (2026/12/11)
+export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+export const displayDate = (d: Date) => isoDate(d).replaceAll('-', '/');
 
 export const ogPath = (slug: string) => `/og/${slug}.png`;

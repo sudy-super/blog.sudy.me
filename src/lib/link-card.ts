@@ -2,6 +2,20 @@ import fs from 'node:fs/promises';
 import { defineMdastPlugin } from 'satteri';
 
 export type LinkMeta = { url: string; title: string; description?: string; image?: string; site: string };
+// X の投稿。X のスクリプトが、引用を埋め込み (いいねの数や画像の付いた表示) に置き換える
+export type TweetMeta = {
+  kind: 'tweet';
+  url: string;
+  text: string;
+  lang?: string;
+  author: string;
+  handle: string;
+  date: string;
+};
+type Saved = LinkMeta | TweetMeta;
+
+// X の公式の窓口。投稿の URL を渡すと、埋め込み用の HTML を返す
+const OEMBED_ENDPOINT = 'https://publish.x.com/oembed';
 
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 1_000_000;
@@ -67,16 +81,16 @@ export function renderCard(meta: LinkMeta): string {
   );
 }
 
-async function fetchMeta(url: string): Promise<LinkMeta> {
+// 巨大な応答や終わらない応答を読み切らないよう、時間と大きさに上限を付けて取得する
+async function fetchText(url: string, accept: string): Promise<string> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: { 'user-agent': 'Mozilla/5.0 (compatible; link-card)', accept: 'text/html' },
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; link-card)', accept },
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const type = response.headers.get('content-type') ?? '';
-  if (!type.includes('text/html')) throw new Error(`HTML ではありません (${type || 'content-type なし'})`);
+  if (!type.includes(accept)) throw new Error(`${accept} ではありません (${type || 'content-type なし'})`);
 
-  // 巨大なページや終わらない応答を読み切らない
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of response.body!) {
@@ -87,9 +101,56 @@ async function fetchMeta(url: string): Promise<LinkMeta> {
   // UTF-8 として読めないページ (Shift_JIS など) は、文字化けした題名を保存せずに失敗させる。
   // 上限で切った位置が文字の途中でも失敗しないよう、stream: true で末尾の半端なバイトを無視する
   const bytes = Buffer.concat(chunks).subarray(0, MAX_BYTES);
-  const meta = parseMeta(new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true }), url);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true });
+}
+
+async function fetchMeta(url: string): Promise<LinkMeta> {
+  const meta = parseMeta(await fetchText(url, 'text/html'), url);
   if (!meta) throw new Error('題名を取得できません');
   return meta;
+}
+
+// X と Twitter の投稿の URL なら、x.com の形にそろえて返す (保存の鍵にする)。それ以外は null
+export function tweetUrl(url: string): string | null {
+  if (!URL.canParse(url)) return null;
+  const { hostname, pathname } = new URL(url);
+  if (!/^(www\.|mobile\.)?(x|twitter)\.com$/.test(hostname)) return null;
+  const match = pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(\/|$)/);
+  return match && `https://x.com/${match[1]}/status/${match[2]}`;
+}
+
+// 公式の窓口の応答から、本文、名前、日付だけを取り出す。応答の HTML はそのまま使わない
+export function parseTweet(oembed: { url: string; author_name: string; author_url: string; html: string }): TweetMeta {
+  const url = tweetUrl(oembed.url);
+  const handle = oembed.author_url.match(/^https:\/\/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})$/)?.[1];
+  const quote = oembed.html.match(/<blockquote[^>]*>\s*<p([^>]*)>([\s\S]*?)<\/p>[\s\S]*?<a [^>]*>([^<]*)<\/a>\s*<\/blockquote>/);
+  if (!url || !handle || !quote) throw new Error('X の投稿として読めない応答です');
+  const lang = quote[1].match(/\blang="([a-zA-Z-]+)"/)?.[1];
+  return {
+    kind: 'tweet',
+    url,
+    // 改行は残し、ほかのタグ (リンクなど) は中の文字だけにする
+    text: decode(quote[2].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')).trim(),
+    ...(lang && { lang }),
+    author: oembed.author_name,
+    handle,
+    date: decode(quote[3]).trim(),
+  };
+}
+
+// X のスクリプト (widgets.js) が、この引用を埋め込みに置き換える。スクリプトが動かない環境では、引用のまま読める。
+// data-dnt: 読者の閲覧を、X が広告などに使わないよう求める
+export function renderTweet(tweet: TweetMeta): string {
+  const lang = tweet.lang ? ` lang="${escape(tweet.lang)}"` : '';
+  return (
+    `<blockquote class="twitter-tweet" data-dnt="true"><p${lang} dir="ltr">${escape(tweet.text).replace(/\n/g, '<br>')}</p>` +
+    `&mdash; ${escape(tweet.author)} (@${escape(tweet.handle)}) <a href="${escape(tweet.url)}">${escape(tweet.date)}</a></blockquote>`
+  );
+}
+
+async function fetchTweet(url: string, endpoint: string): Promise<TweetMeta> {
+  const query = new URLSearchParams({ url, omit_script: 'true', dnt: 'true', lang: 'ja' });
+  return parseTweet(JSON.parse(await fetchText(`${endpoint}?${query}`, 'application/json')));
 }
 
 type Options = {
@@ -98,25 +159,28 @@ type Options = {
   // 新しく取得した分をファイルに書くか。公開用のビルドでだけ書く。
   // 開発サーバーは下書きも表示するので、書くと、下書きに書いた URL と題名がコミットするファイルに入る
   save: boolean;
+  // X の公式の窓口の場所。テストで差し替える
+  oembedEndpoint?: string;
 };
 
 // 保存した URL は取得し直さないので、相手のページが消えてもカードは残る
-export function createLinkCardPlugin({ cacheFile, save }: Options) {
-  let cache: Promise<Record<string, LinkMeta>> | undefined;
+export function createLinkCardPlugin({ cacheFile, save, oembedEndpoint = OEMBED_ENDPOINT }: Options) {
+  let cache: Promise<Record<string, Saved>> | undefined;
   const loadCache = () => (cache ??= fs.readFile(cacheFile, 'utf8').then(JSON.parse));
   // 同じ URL を複数の記事が同時に取得しないよう、取得中の約束を共有する
-  const pending = new Map<string, Promise<LinkMeta | null>>();
+  const pending = new Map<string, Promise<Saved | null>>();
   // ファイルへの書き込みを 1 つずつ順に行う (並んで書くと、互いの結果を上書きする)
   let writing: Promise<void> = Promise.resolve();
 
-  function resolveMeta(url: string): Promise<LinkMeta | null> {
+  // tweet: X の投稿として取得するか (url は、x.com の形にそろえたもの)
+  function resolveMeta(url: string, tweet: boolean): Promise<Saved | null> {
     if (!pending.has(url))
       pending.set(
         url,
         loadCache().then(async (stored) => {
           if (stored[url]) return stored[url];
           try {
-            stored[url] = await fetchMeta(url);
+            stored[url] = tweet ? await fetchTweet(url, oembedEndpoint) : await fetchMeta(url);
           } catch (e) {
             // ユーザーが認めた例外: 他人のサイトが落ちていてもビルドを止めず、ただのリンクとして出す。
             // 失敗は保存しないので、次のビルドでまた試す
@@ -146,8 +210,10 @@ export function createLinkCardPlugin({ cacheFile, save }: Options) {
       const [text] = link.children;
       if (text.type !== 'text' || text.value !== link.url || !httpUrl(link.url, link.url)) return;
 
-      const meta = await resolveMeta(link.url);
-      if (meta) return { raw: renderCard(meta), mdxExpressions: false };
+      // X の投稿は、x.com と twitter.com のどちらで書いても、同じ鍵で保存する
+      const tweet = tweetUrl(link.url);
+      const meta = await resolveMeta(tweet ?? link.url, tweet !== null);
+      if (meta) return { raw: 'kind' in meta ? renderTweet(meta) : renderCard(meta), mdxExpressions: false };
     },
   });
 }

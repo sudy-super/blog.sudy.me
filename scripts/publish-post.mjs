@@ -1,12 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { localDate } from '../src/lib/date.ts';
 import { slugError } from '../src/lib/slug.ts';
 import { saveLinkCards } from './link-cards.mjs';
-
-const pad = (n) => String(n).padStart(2, '0');
-
-// toISOString は UTC に換算するので、日本時間の深夜だと前日になる
-export const localDate = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
 const value = (frontmatter, key) =>
   frontmatter.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2').trim();

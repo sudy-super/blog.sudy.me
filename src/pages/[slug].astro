@@ -4,7 +4,8 @@ import { render } from 'astro:content';
 import 'katex/dist/katex.min.css';
 import '../styles/prose.scss';
 import Layout from '../layouts/Layout.astro';
-import { formatDate, getPosts, ogPath, type Post } from '../lib/posts';
+import { localDate } from '../lib/date';
+import { displayDate, getPosts, isoDate, ogPath, type Post } from '../lib/posts';
 
 export async function getStaticPaths() {
   return (await getPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
@@ -16,6 +17,10 @@ interface Props {
 
 const { post } = Astro.props;
 const { Content, headings } = await render(post.entry);
+// X の投稿の引用がある記事でだけ、X のスクリプトを読み込む
+const hasTweet = post.entry.rendered?.html.includes('class="twitter-tweet"') ?? false;
+// 下書きには公開日がない (公開するときに `post:publish` が入れる)。公開したときに入る、今日の日付を出す
+const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
 // 脚注の見出し (id="footnote-label") は目次に出さない
 const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 // 記号だけの見出し (e.g. `## ???`) は id が空になり、目次から飛べない
@@ -30,11 +35,11 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       <header class="article__header">
         <h1>{post.title}</h1>
         <p class="article__dates">
-          {post.date && <time datetime={formatDate(post.date)}>{formatDate(post.date)}</time>}
+          <time datetime={isoDate(date)}>{displayDate(date)}</time>
           {
             post.updated && (
               <span>
-                更新 <time datetime={formatDate(post.updated)}>{formatDate(post.updated)}</time>
+                更新 <time datetime={isoDate(post.updated)}>{displayDate(post.updated)}</time>
               </span>
             )
           }
@@ -87,6 +92,13 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   <script>
     import '../scripts/article.ts';
   </script>
+  {
+    hasTweet && (
+      <script>
+        import '../scripts/tweets.ts';
+      </script>
+    )
+  }
 </Layout>
 
 <style lang="scss">

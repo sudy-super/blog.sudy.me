@@ -104,19 +104,17 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 <style lang="scss">
   @use '../styles/variables' as *;
 
+  // 本文を画面の中央に置く。左右に同じ幅の列を取り、目次は右の列に入れる (目次があってもなくても、本文の位置は変わらない)
   .article-layout {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: $layout-gap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, $content-width) minmax(0, 1fr);
+    align-items: start;
     margin-top: 0.5rem;
   }
 
   .article {
-    flex: none;
-    width: 100%;
-    max-width: $content-width;
-    // 長いコードや表が、flex の子である本文の列を押し広げないようにする
+    grid-column: 2;
+    // 長いコードや表が、本文の列を押し広げないようにする
     min-width: 0;
   }
 
@@ -214,8 +212,10 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   }
 
   .toc {
-    flex: none;
-    width: $toc-width;
+    grid-column: 3;
+    // % は右の列の幅。余った幅は、まず目次 (最大 $toc-width)、次に本文との間隔 (最大 $layout-gap) に回す
+    width: min($toc-width, calc(100% - #{$layout-min-gap}));
+    margin-left: clamp($layout-min-gap, calc(100% - #{$toc-width}), $layout-gap);
     position: sticky;
     // 上端のぼかしの帯 (z-index: 20) より上に置き、目次がぼけないようにする
     z-index: 21;

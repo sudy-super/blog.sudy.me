@@ -413,8 +413,9 @@
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  // 枠線も影も付けず、目次の箱と同じ地の色の差だけで見分ける
-  background: var(--color-surface);
+  // 枠線も影も付けず、地と文字の色を反転して見分ける (Material Design 3、Carbon、Primer のツールチップと同じ作り)
+  background: var(--color-text);
+  color: var(--color-bg);
   font-size: 0.875rem;
   line-height: 1.7;
 
@@ -422,8 +423,10 @@
     margin: 0;
   }
 
+  // 差し色は反転した地の上では読みにくいので、文字と同じ色にして下線で示す
   a {
-    color: var(--color-accent);
+    color: inherit;
+    text-decoration: underline;
   }
 
   [data-footnote-backref] {

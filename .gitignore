@@ -6,9 +6,6 @@
 /.superpowers
 /tasks
 /.playwright-mcp
-/drafts/*
-# 確認用の記事は、下書きのまま git で管理する (開発サーバーでだけ表示され、公開されない)
-!/drafts/syntax-check/
-!/drafts/embed-check/
-# 下書きの共有画像は、開発サーバーが作り直すので管理しない (公開すると、記事と一緒に src/content/posts へ移る)
-/drafts/*/og.png
+/drafts
+# tests/dist.test.mjs が一時的に置く公開記事 (テストの終わりに消す)
+/src/content/posts/zz-test-post

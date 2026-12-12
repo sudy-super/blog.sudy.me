@@ -1,36 +1,44 @@
-// 公開用のビルド (dist/) を調べる。`npm test` が先に `astro build` を実行する
+// 公開用のビルド (dist/) を調べる。一時的な下書きと公開記事を置いてビルドし、終わったら消す
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, before, test } from 'node:test';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
-const dirs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-const drafts = dirs('drafts');
-const posts = dirs('src/content/posts');
-const sitemaps = fs.readdirSync('dist').filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => path.join('dist', f));
+const DRAFT = 'drafts/zz-test-draft';
+const POST = 'src/content/posts/zz-test-post';
 
-test('下書きは、公開用のビルドのどこにも現れない', () => {
-  // 空振りしないよう、確認用の下書きがあることを先に確かめる
-  assert.ok(drafts.includes('syntax-check') && sitemaps.length > 0);
-  for (const slug of drafts) {
-    for (const file of [`dist/${slug}`, `dist/og/${slug}.png`, `dist/${slug}.md`]) assert.ok(!fs.existsSync(file), `${file} がある`);
-    for (const file of ['dist/index.html', 'dist/rss.xml', ...sitemaps]) assert.ok(!read(file).includes(`/${slug}/`), `${file} に /${slug}/ がある`);
-  }
-  // 下書きを描画すると、その画像 (syntax-check の sample.png) が dist/_astro に出力される
-  const assets = fs.existsSync('dist/_astro') ? fs.readdirSync('dist/_astro') : [];
-  assert.deepEqual(assets.filter((f) => f.startsWith('sample.')), []);
+before(() => {
+  for (const dir of [DRAFT, POST]) fs.mkdirSync(dir);
+  // 下書きを描画すると、その画像が dist/_astro に出力される
+  fs.copyFileSync('src/assets/avatar.jpg', `${DRAFT}/zz-draft-image.jpg`);
+  fs.writeFileSync(`${DRAFT}/index.md`, '---\ntitle: "下書き"\n---\n\n![図](./zz-draft-image.jpg)\n');
+  fs.writeFileSync(`${POST}/index.md`, '---\ntitle: "公開した記事"\ndate: 2026-12-12\n---\n\n本文\n');
+  execFileSync('node', ['scripts/post.mjs', 'og']);
+  execFileSync('npx', ['astro', 'build', '--force'], { stdio: 'ignore' });
 });
 
-test('公開した記事ごとに、ページと、書いたままの原稿 (/<slug>.md) がある', () => {
-  for (const slug of posts) {
-    assert.match(read(`dist/${slug}/index.html`), new RegExp(`<link rel="alternate" type="text/markdown" href="/${slug}.md"`));
-    assert.equal(read(`dist/${slug}.md`), read(`src/content/posts/${slug}/index.md`), slug);
-  }
+after(() => {
+  for (const dir of [DRAFT, POST]) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('下書きは、公開用のビルドのどこにも現れない', () => {
+  const sitemaps = fs.readdirSync('dist').filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => path.join('dist', f));
+  for (const file of ['dist/zz-test-draft', 'dist/og/zz-test-draft.png', 'dist/zz-test-draft.md']) assert.ok(!fs.existsSync(file), `${file} がある`);
+  for (const file of ['dist/index.html', 'dist/rss.xml', ...sitemaps]) assert.ok(!read(file).includes('zz-test-draft'), file);
+  assert.deepEqual(fs.readdirSync('dist/_astro').filter((f) => f.startsWith('zz-draft-image')), []);
+});
+
+test('公開した記事には、ページと、共有画像と、書いたままの原稿 (/<slug>.md) がある', () => {
+  assert.match(read('dist/zz-test-post/index.html'), /<link rel="alternate" type="text\/markdown" href="\/zz-test-post.md"/);
+  assert.equal(read('dist/zz-test-post.md'), read(`${POST}/index.md`));
+  assert.ok(fs.existsSync('dist/og/zz-test-post.png'));
+  assert.match(read('dist/index.html'), /href="\/zz-test-post\/"/);
 });
 
 test('どのページにも、左上に記事の一覧へ戻るリンク (すずめ) がある', () => {
-  for (const file of ['dist/index.html', 'dist/404.html', ...posts.map((slug) => `dist/${slug}/index.html`)])
+  for (const file of ['dist/index.html', 'dist/404.html', 'dist/zz-test-post/index.html'])
     assert.match(read(file), /<a class="home-link"[^>]* href="\/" aria-label="記事の一覧"/, file);
 });
 

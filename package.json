@@ -14,7 +14,7 @@
     "post:publish": "node scripts/post.mjs publish",
     "link-cards": "node scripts/post.mjs link-cards",
     "og": "node scripts/post.mjs og",
-    "test": "astro build --force && node --test tests/"
+    "test": "node --test tests/"
   },
   "dependencies": {
     "@astrojs/internal-helpers": "^0.14.0",

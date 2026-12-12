@@ -51,7 +51,7 @@ git add -A && git commit -m "記事を足す" && git push
 
 ## 記法
 
-書き方の見本は `drafts/syntax-check/index.md` にあります。`npm run dev` を起動して http://localhost:4321/syntax-check/ を開くと、表示を確かめられます。X の投稿、アドベントカレンダー、記事の画像 (`image`) の見本は `drafts/embed-check/index.md` (http://localhost:4321/embed-check/) にあります。
+書き方の見本は、手元の下書き `drafts/syntax-check/index.md` と、X の投稿、アドベントカレンダー、記事の画像 (`image`) の見本の `drafts/embed-check/index.md` です (下書きなので git には入っていません)。`npm run dev` を起動して http://localhost:4321/syntax-check/ と http://localhost:4321/embed-check/ を開くと、表示を確かめられます。
 
 - 段落の中の改行は、そのまま改行として表示されます。
 - 数式は `$...$` と `$$...$$` で書きます。数式に誤りがあると、ビルドが失敗します。

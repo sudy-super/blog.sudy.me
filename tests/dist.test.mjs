@@ -4,23 +4,27 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { createDraft, publishDraft } from '../scripts/post.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const DRAFT = 'drafts/zz-test-draft';
 const POST = 'src/content/posts/zz-test-post';
 
-before(() => {
-  for (const dir of [DRAFT, POST]) fs.mkdirSync(dir);
+before(async () => {
+  fs.mkdirSync(DRAFT);
   // 下書きを描画すると、その画像が dist/_astro に出力される
   fs.copyFileSync('src/assets/avatar.jpg', `${DRAFT}/zz-draft-image.jpg`);
   fs.writeFileSync(`${DRAFT}/index.md`, '---\ntitle: "下書き"\n---\n\n![図](./zz-draft-image.jpg)\n');
-  fs.writeFileSync(`${POST}/index.md`, '---\ntitle: "公開した記事"\ndate: 2026-12-12\n---\n\n本文\n');
+  // 公開記事は、ひな形に題名だけを書いて公開したもの (空の項目が残っていてもビルドが通ることを確かめる)
+  const file = await createDraft('zz-test-post', 'drafts');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('title: ""', 'title: "公開した記事"') + '\n本文\n');
+  await publishDraft('zz-test-post', 'drafts', 'src/content/posts', new Date(2026, 11, 12));
   execFileSync('node', ['scripts/post.mjs', 'og']);
   execFileSync('npx', ['astro', 'build', '--force'], { stdio: 'ignore' });
 });
 
 after(() => {
-  for (const dir of [DRAFT, POST]) fs.rmSync(dir, { recursive: true, force: true });
+  for (const dir of [DRAFT, POST, 'drafts/zz-test-post']) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('下書きは、公開用のビルドのどこにも現れない', () => {

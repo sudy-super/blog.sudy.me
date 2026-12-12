@@ -17,6 +17,20 @@ const checkSlug = (slug) => {
   if (error) throw new Error(error);
 };
 
+// 書ける項目を全部並べる。空のままでよい (公開日は post:publish が入れる)
+const TEMPLATE = `---
+# 記事の URL は、このフォルダの名前で決まる (blog.sudy.me/<フォルダの名前>/)
+title: ""
+# 公開日。空なら、公開したときに今日の日付が入る (e.g. 2026-12-13)
+date:
+# 更新日。公開した記事を直したときに書く (e.g. 2026-12-20)
+updated:
+# 一覧のカードと SNS の共有画像に使う画像 (e.g. ./cover.png)。空なら、題名から作る
+image:
+---
+
+`;
+
 const posts = async (dir) =>
   (await fs.readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name));
 
@@ -28,7 +42,7 @@ export async function createDraft(slug, draftsDir) {
     throw e.code === 'EEXIST' ? new Error(`${dir} はすでにあります`) : e;
   });
   const file = path.join(dir, 'index.md');
-  await fs.writeFile(file, '---\ntitle: ""\n---\n');
+  await fs.writeFile(file, TEMPLATE);
   return file;
 }
 

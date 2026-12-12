@@ -8,9 +8,12 @@ const loader = (base: string, pattern: string | string[]) =>
 
 const date = z.date().refine(isDateOnly, '日付は 2026-12-11 の形で書いてください (時刻や時差は付けない)');
 
+// ひな形の空の項目 (`date:`) は null として読まれる。書いていないのと同じに扱う
+const blank = <T extends z.ZodType>(schema: T) => z.preprocess((v) => v ?? undefined, schema.optional());
+
 const optional = ({ image }: SchemaContext) => ({
-  updated: date.optional(),
-  image: image().optional(),
+  updated: blank(date),
+  image: blank(image()),
 });
 
 const posts = defineCollection({
@@ -24,7 +27,7 @@ const isBuild = process.argv[2] === 'build';
 
 const drafts = defineCollection({
   loader: loader('./drafts', isBuild ? [] : '*/index.md'),
-  schema: (ctx) => z.strictObject({ title: z.string(), date: date.optional(), ...optional(ctx) }),
+  schema: (ctx) => z.strictObject({ title: z.string(), date: blank(date), ...optional(ctx) }),
 });
 
 export const collections = { posts, drafts };

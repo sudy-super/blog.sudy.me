@@ -4,6 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
+import { parseFrontmatter } from '@astrojs/internal-helpers/frontmatter';
 import { createDraft, publishDraft, saveLinkCards, saveOgImages } from '../scripts/post.mjs';
 import { isDateOnly, localDate } from '../src/lib/date.ts';
 import { slugError } from '../src/lib/slug.ts';
@@ -26,10 +27,11 @@ const writeDraft = async (slug, body) => {
   await fs.writeFile(path.join(drafts, slug, 'index.md'), body);
 };
 
-test('createDraft は題名が空のひな形を作る', async () => {
+test('createDraft は、書ける項目を全部、空の値で並べたひな形を作る', async () => {
   const file = await createDraft('hello', drafts);
   assert.equal(file, path.join(drafts, 'hello', 'index.md'));
-  assert.equal(await fs.readFile(file, 'utf8'), '---\ntitle: ""\n---\n');
+  const { frontmatter } = parseFrontmatter(await fs.readFile(file, 'utf8'));
+  assert.deepEqual(frontmatter, { title: '', date: null, updated: null, image: null });
 });
 
 test('createDraft は、すでにある slug と使えない slug では何も作らない', async () => {

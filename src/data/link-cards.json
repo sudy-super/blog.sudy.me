@@ -1,1 +1,67 @@
-{}
+{
+  "https://colab.research.google.com/drive/1DOY-pEH5nr7X6Tb9x58seOOWGuybFwCb": {
+    "kind": "card",
+    "url": "https://colab.research.google.com/drive/1DOY-pEH5nr7X6Tb9x58seOOWGuybFwCb",
+    "title": "Google Colab",
+    "image": "https://colab.research.google.com/img/colab_favicon_256px.png",
+    "site": "colab.research.google.com"
+  },
+  "https://github.com/huggingface/transformers/blob/c15aad0939e691d2ffdbac7ae71921b51fe04e3f/src/transformers/models/bart/modeling_bart.py#L121": {
+    "kind": "github",
+    "url": "https://github.com/huggingface/transformers/blob/c15aad0939e691d2ffdbac7ae71921b51fe04e3f/src/transformers/models/bart/modeling_bart.py#L121",
+    "repo": "huggingface/transformers",
+    "path": "src/transformers/models/bart/modeling_bart.py",
+    "ref": "c15aad0939e691d2ffdbac7ae71921b51fe04e3f",
+    "from": 121,
+    "to": 121,
+    "code": "        self.offset = 2"
+  },
+  "https://github.com/sudy-super": {
+    "kind": "card",
+    "url": "https://github.com/sudy-super",
+    "title": "sudy-super - Overview",
+    "description": "University of Tsukuba. sudy-super has 31 repositories available. Follow their code on GitHub.",
+    "image": "https://avatars.githubusercontent.com/u/128252727?v=4?s=400",
+    "site": "github.com"
+  },
+  "https://huggingface.co/sudy-super": {
+    "kind": "card",
+    "url": "https://huggingface.co/sudy-super",
+    "title": "sudy-super (Sudy)",
+    "description": "NLP",
+    "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/sudy-super.png",
+    "site": "huggingface.co"
+  },
+  "https://ioai-japan.notion.site/1-IOAI2024-7ee01907740141dcbcad2e3bc70b7210": {
+    "kind": "card",
+    "url": "https://ioai-japan.notion.site/1-IOAI2024-7ee01907740141dcbcad2e3bc70b7210",
+    "title": "Notion | Where teams and agents work together",
+    "description": "Made in Notion, the connected workspace where AI agents and teams organize docs, projects and knowledge together.",
+    "image": "https://app.notion.com/images/meta/default.png",
+    "site": "ioai-japan.notion.site"
+  },
+  "https://ioai-official.org/": {
+    "kind": "card",
+    "url": "https://ioai-official.org/",
+    "title": "Home AI",
+    "site": "ioai-official.org"
+  },
+  "https://x.com/sudy_super/status/1846081119466508671": {
+    "kind": "tweet",
+    "url": "https://x.com/sudy_super/status/1846081119466508671",
+    "text": "WORDとAC部屋に連行されてる",
+    "lang": "ja",
+    "author": "sudy",
+    "handle": "sudy_super",
+    "date": "2024年10月15日"
+  },
+  "https://x.com/sudy_super/status/1852312250427875416": {
+    "kind": "tweet",
+    "url": "https://x.com/sudy_super/status/1852312250427875416",
+    "text": "筑波情報科学類AC受かりました",
+    "lang": "ja",
+    "author": "sudy",
+    "handle": "sudy_super",
+    "date": "2024年11月1日"
+  }
+}

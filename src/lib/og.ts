@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
+import { loadDefaultJapaneseParser } from 'budoux';
 import satori from 'satori';
 import sharp from 'sharp';
 
@@ -66,6 +67,17 @@ const AVATAR_SIZE = 64;
 
 // アイコンは、描く大きさに先に縮めてから埋め込む。
 // 大きいまま埋め込むと、resvg が縮めるときに近くの画素しか見ないので、線がギザギザになる
+const phrases = loadDefaultJapaneseParser();
+
+// 題名を文節の切れ目でだけ折り返すため、文節の中の字どうしの間に、改行を禁じる符号 (WORD JOINER) を挟む。
+// 文節は BudouX (Google の、日本語を文節に区切る道具) で決める (PocoPota と同じ)。英語の単語の間などの空白では、これまでどおり折り返す
+export function keepPhrases(title: string): string {
+  return phrases
+    .parse(title)
+    .map((phrase) => [...phrase].reduce((out, char, i, chars) => out + (i && !/\s/.test(char) && !/\s/.test(chars[i - 1]) ? '\u2060' : '') + char, ''))
+    .join('');
+}
+
 const avatar = sharp('src/assets/avatar.jpg').resize(AVATAR_SIZE, AVATAR_SIZE, { kernel: 'lanczos3' }).png().toBuffer();
 
 type Node = { type: string; props: Record<string, unknown> };
@@ -109,7 +121,7 @@ export async function renderOgSvg(title: string): Promise<string> {
           // 4 行を超える分は省略記号にする
           lineClamp: 4,
         },
-        title,
+        keepPhrases(title),
       ),
       el('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
         el('img', { borderRadius: '50%' }, undefined, { src: icon, width: AVATAR_SIZE, height: AVATAR_SIZE }),

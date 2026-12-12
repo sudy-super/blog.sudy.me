@@ -44,6 +44,13 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <div class="scroll-sentinel" aria-hidden="true"></div>
     <header class="site-header">
       <div class="site-header__blur" aria-hidden="true">{Array.from({ length: 6 }, () => <span />)}</div>
+      <a class="home-link" href="/" aria-label="記事の一覧">
+        <svg viewBox="0 0 48 36" aria-hidden="true">
+          <path class="home-link__beak" d="M1 12.6 10.4 9.4 11.2 13Z"></path>
+          <path d="M10 11c.8-4.8 4.4-7.6 8.6-7.4 4.4.2 6.8 3.6 6 7.8 6.4.6 11.8 4 15 9l6.8 10.2"></path>
+          <path class="home-link__belly" d="M10.6 16.2c-.2 6.4 4 10.8 10.8 11.6 5 .6 9.6-.8 12.8-3.4M21 31.4l-3.8 3.2"></path>
+        </svg>
+      </a>
       <button type="button" class="theme-toggle" aria-label="配色を切り替える">
         <svg class="theme-toggle__icon" viewBox="0 0 24 24" aria-hidden="true">
           <mask id="theme-toggle-mask">
@@ -87,7 +94,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     top: 0;
     z-index: 20;
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
     height: $header-height;
     padding: 0 $page-padding;
@@ -171,6 +178,38 @@ const url = new URL(Astro.url.pathname, Astro.site);
         transition: none;
       }
     }
+  }
+
+  // すずめ。押すと記事の一覧へ戻る
+  .home-link {
+    display: grid;
+    place-items: center;
+    height: 2rem;
+    pointer-events: auto;
+
+    &:hover {
+      color: var(--color-text);
+    }
+
+    svg {
+      width: 1.75rem;
+      height: auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 4.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .home-link__beak {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  // 胸からおなかと脚は、頭から尾の線より薄くして、2 本の線に見せる
+  .home-link__belly {
+    stroke-opacity: 0.6;
   }
 
   .theme-toggle {

@@ -14,7 +14,8 @@ const HEIGHT = 630;
 const BACKGROUND = '#fafbfd';
 const TEXT = '#172238';
 const MUTED = '#5b6880';
-const AVATAR_SIZE = 64;
+const AVATAR_SIZE = 48;
+const SITE = 'blog.sudy.me';
 
 // パスはリポジトリの直下から (import.meta.url は、ビルド後は dist の中を指す)
 const FONT_DIR = 'node_modules/@fontsource/noto-sans-jp';
@@ -33,12 +34,14 @@ const subsets: Promise<{ name: string; ranges: [number, number][] }[]> = fs.read
 );
 
 const fontFiles = new Map<string, Promise<Buffer>>();
-const loadFont = (name: string) => {
-  if (!fontFiles.has(name)) fontFiles.set(name, fs.readFile(`${FONT_DIR}/files/noto-sans-jp-${name}-700-normal.woff`));
-  return fontFiles.get(name)!;
+const loadFont = (name: string, weight: 500 | 700) => {
+  const key = `${name}-${weight}`;
+  if (!fontFiles.has(key)) fontFiles.set(key, fs.readFile(`${FONT_DIR}/files/noto-sans-jp-${name}-${weight}-normal.woff`));
+  return fontFiles.get(key)!;
 };
 
-async function fontsFor(text: string) {
+// text の字を含むファイルの名前。フォントにない字があれば止める
+async function subsetsFor(text: string) {
   const all = await subsets;
   const names = new Set<string>();
   const missing = new Set<string>();
@@ -53,10 +56,18 @@ async function fontsFor(text: string) {
   // フォントにない字は四角で描かれるので、気づかれないまま公開しないよう止める
   if (missing.size)
     throw new Error(`共有画像に使うフォント (Noto Sans JP) にない字が題名にあります: ${[...missing].join(' ')}`);
-  // satori は、同じ名前のフォントを複数渡すと最初の 1 つしか使わない。ファイルごとに違う名前を付けて、全部を font-family に並べる
-  return Promise.all(
-    [...names].map(async (name) => ({ name: `noto-${name}`, data: await loadFont(name), weight: 700 as const, style: 'normal' as const })),
-  );
+  return names;
+}
+
+// 題名は太字 (700)、隅の文字は中くらいの太さ (500)。
+// satori は、同じ名前で同じ太さのフォントを複数渡すと最初の 1 つしか使わない。ファイルごとに違う名前を付けて、全部を font-family に並べる
+async function fontsFor(title: string) {
+  const font = (name: string, weight: 500 | 700) =>
+    loadFont(name, weight).then((data) => ({ name: `noto-${name}`, data, weight, style: 'normal' as const }));
+  return Promise.all([
+    ...[...(await subsetsFor(title))].map((name) => font(name, 700)),
+    ...[...(await subsetsFor(SITE))].map((name) => font(name, 500)),
+  ]);
 }
 
 const phrases = loadDefaultJapaneseParser();
@@ -80,7 +91,7 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown, pr
 
 // 字は path として描かれる。テストが、字が四角になっていないことを確かめるのに使う
 export async function renderOgSvg(title: string): Promise<string> {
-  const fonts = await fontsFor(`${title}blog.sudy.me`);
+  const fonts = await fontsFor(title);
   const icon = `data:image/png;base64,${(await avatar).toString('base64')}`;
 
   const tree = el(
@@ -94,18 +105,18 @@ export async function renderOgSvg(title: string): Promise<string> {
       flexDirection: 'column',
       justifyContent: 'space-between',
       // 下の 128px (画像の高さの約 20%) は空ける。X のリンクカードは、スマートフォンでは下から約 108px に題名の帯を重ねる
-      padding: '112px 80px 128px',
+      padding: '96px 96px 128px',
       background: BACKGROUND,
-      fontFamily: fonts.map((font) => font.name).join(', '),
-      fontWeight: 700,
+      fontFamily: [...new Set(fonts.map((font) => font.name))].join(', '),
     },
     [
       el(
         'div',
         {
           display: 'block',
-          fontSize: 60,
-          lineHeight: 1.4,
+          fontSize: 56,
+          fontWeight: 700,
+          lineHeight: 1.6,
           letterSpacing: '-0.02em',
           color: TEXT,
           wordBreak: 'break-word',
@@ -113,9 +124,9 @@ export async function renderOgSvg(title: string): Promise<string> {
         },
         keepPhrases(title),
       ),
-      el('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
+      el('div', { display: 'flex', alignItems: 'center', gap: 18 }, [
         el('img', { borderRadius: '50%' }, undefined, { src: icon, width: AVATAR_SIZE, height: AVATAR_SIZE }),
-        el('div', { fontSize: 30, color: MUTED }, 'blog.sudy.me'),
+        el('div', { fontSize: 26, fontWeight: 500, letterSpacing: '0.12em', color: MUTED }, SITE),
       ]),
     ],
   );

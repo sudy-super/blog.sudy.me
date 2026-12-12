@@ -29,9 +29,12 @@ test('公開した記事ごとに、ページと、書いたままの原稿 (/<s
   }
 });
 
-test('どのページにも、左上に記事の一覧へ戻るリンク (すずめ) がある', () => {
-  for (const file of ['dist/index.html', 'dist/404.html', ...posts.map((slug) => `dist/${slug}/index.html`)])
-    assert.match(read(file), /<a class="home-link"[^>]* href="\/" aria-label="記事の一覧"/, file);
+test('記事のページには、題名の上に記事の一覧へ戻るリンク (すずめ) がある', () => {
+  for (const slug of posts) {
+    const html = read(`dist/${slug}/index.html`);
+    assert.match(html, /<a class="home-link"[^>]* href="\/" aria-label="記事の一覧"/, slug);
+    assert.ok(html.indexOf('class="home-link"') < html.indexOf('<h1'), slug);
+  }
 });
 
 test('トップページの title は blog | sudy', () => {

@@ -359,8 +359,9 @@
 
     pre {
       margin: 0;
-      // 上下は、見出しの帯と線で区切られているので詰める (Zenn と同じくらい)
-      padding-block: 0.625rem;
+      // 上下は、見出しの帯と線で区切られているので詰める。行間 (1.75 倍) の半分の空きが足されるので、
+      // 字から枠までの見た目の余白は約 10px になる (Zenn と同じくらい)
+      padding-block: 0.375rem;
       border-radius: 0;
       background: var(--color-raised);
       color: var(--color-text);

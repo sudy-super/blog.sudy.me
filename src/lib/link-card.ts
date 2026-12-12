@@ -242,8 +242,8 @@ export async function renderGithub(file: GithubFile): Promise<string> {
     `<span><a href="${escape(file.url)}" target="_blank" rel="noopener noreferrer">${escape(`${file.repo}/${file.path}`)}</a>` +
     `<span class="github-embed__lines">${escape(`${lines} in ${ref}`)}</span></span>` +
     `</figcaption>` +
-    // 行番号は、元のファイルの行番号から始める (CSS の counter で付ける)
-    code.replace(/^(<pre [^>]*?style=")/, `$1counter-reset: line ${file.from - 1};`) +
+    // 行番号は、元のファイルの行番号から始める (CSS の counter で付ける)。行番号の幅は、最後の行番号の桁数にする
+    code.replace(/^(<pre [^>]*?style=")/, `$1counter-reset: line ${file.from - 1};--line-digits: ${String(file.to).length};`) +
     `</figure>`
   );
 }

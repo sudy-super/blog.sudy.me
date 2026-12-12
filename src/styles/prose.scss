@@ -330,27 +330,38 @@
     }
   }
 
-  // --- GitHub のファイルの埋め込み (src/lib/link-card.ts)。見出しとコードを、1 つの暗い枠にまとめる (Zenn と同じ形)
+  // --- GitHub のファイルの埋め込み (src/lib/link-card.ts)。GitHub のページの一部を写したものなので、
+  // ふつうのコードブロック (常に暗い地) と違い、ページの配色に合わせる (Zenn と同じ)。見出しとコードを、1 つの枠にまとめる
   .github-embed {
     margin: 1.5rem 0;
+    border: 1px solid var(--color-border);
     border-radius: 0.5rem;
-    background: var(--color-code-bg);
     overflow: hidden;
 
     pre {
       margin: 0;
       border-radius: 0;
+      background: var(--color-raised);
+      color: var(--color-text);
     }
 
-    // 行番号。元のファイルの行番号から始まる (pre の counter-reset)
+    // 色づけも、ページの配色に合わせる (ふつうのコードブロックは、常に暗い配色の色)
+    :root:not([data-theme='dark']) & span {
+      color: var(--shiki-light);
+      font-style: var(--shiki-light-font-style);
+      font-weight: var(--shiki-light-font-weight);
+      text-decoration: var(--shiki-light-text-decoration);
+    }
+
+    // 行番号。元のファイルの行番号から始まる (pre の counter-reset)。幅は、最後の行番号の桁数 (--line-digits) に合わせ、左に余白を作らない
     .line::before {
       counter-increment: line;
       content: counter(line);
       display: inline-block;
-      width: 2.5em;
+      width: calc(var(--line-digits) * 1ch);
       margin-right: 1.25em;
       text-align: right;
-      color: color-mix(in srgb, var(--color-code-text) 40%, transparent);
+      color: var(--color-muted);
       user-select: none;
     }
   }
@@ -360,8 +371,8 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.625rem 1.25rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-code-text) 15%, transparent);
-    color: var(--color-code-text);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
     font-size: $text-small;
     line-height: 1.5;
 
@@ -369,7 +380,7 @@
       flex: none;
       width: 1.25rem;
       height: 1.25rem;
-      fill: currentColor;
+      fill: var(--color-text);
     }
 
     > span {
@@ -378,9 +389,10 @@
       min-width: 0;
     }
 
+    // ファイルへのリンクは、本文のリンクと同じ青
     a {
       overflow: hidden;
-      color: inherit;
+      color: var(--color-accent);
       font-weight: 700;
       text-decoration: none;
       text-overflow: ellipsis;
@@ -393,7 +405,7 @@
   }
 
   .github-embed__lines {
-    color: color-mix(in srgb, var(--color-code-text) 65%, transparent);
+    color: var(--color-muted);
   }
 
   // --- Adventar のカレンダーの埋め込み (高さは、Adventar の公式の窓口が返した値を height 属性に入れてある)

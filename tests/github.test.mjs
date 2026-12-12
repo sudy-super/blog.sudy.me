@@ -65,7 +65,7 @@ test('renderGithub は、見出し (リポジトリ、パス、行の範囲) と
   // 取得した中身は、HTML として解釈させない (Shiki が記号を逃がす)
   assert.ok(!html.includes('<b>'));
   // 行番号は、元のファイルの行番号から始まる。Shiki の色の指定と同じ style の中に入れる (style が 2 つあると、後ろが使われない)
-  assert.match(html, /<pre class="shiki[^"]*" style="counter-reset: line 1;--shiki-light/);
+  assert.match(html, /<pre class="shiki[^"]*" style="counter-reset: line 1;--line-digits: 1;--shiki-light/);
   assert.equal(html.match(/<pre [^>]*>/)[0].match(/ style=/g).length, 1);
 });
 

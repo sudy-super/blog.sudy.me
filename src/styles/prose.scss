@@ -175,21 +175,18 @@
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
+    // 表は、文章より詰めて組む (Zenn と同じ考え方。並べた値を見比べやすく、狭い画面にも収まりやすい)
+    font-size: $text-small;
+    line-height: 1.6;
     // マスの中の文は、本文と同じく折り返して、表を本文の幅に収める (itsu.dev、PocoPota、Zenn と同じ)。
     // 英数字の語は、語の途中では折り返さない。語だけで収まらない表は、表の中で横に動く
     overflow-wrap: normal;
   }
 
-  // 余白は itsu.dev と同じ (上下 8px、左右 16px)。行間は本文のまま
   th,
   td {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--color-border);
-
-    // 狭い画面では、左右の余白を詰めて、字が入る幅を広げる (Zenn がコードブロックでしているのと同じ考え方)
-    @media (max-width: 37.5rem) {
-      padding-inline: 0.625rem;
-    }
   }
 
   // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する

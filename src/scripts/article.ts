@@ -105,8 +105,16 @@ function hideFootnote() {
   shownFor = null;
 }
 
-// マウスを番号から吹き出しへ移す間に消えないよう、少し待ってから消す
-const hideSoon = () => (hideTimer = setTimeout(hideFootnote, 150));
+// タッチの端末 (マウスを載せる操作がない) か
+const touchOnly = () => matchMedia('(hover: none)').matches;
+
+// マウスを番号から吹き出しへ移す間に消えないよう、少し待ってから消す。
+// タッチの端末では、マウスが離れた・フォーカスが外れた、では消さない。iOS の Safari は、タップのあとに
+// mouseleave や blur を送ってくることがあり、出したばかりの吹き出しが消えてしまう。消すのは、外側のタップと Esc
+const hideSoon = () => {
+  if (touchOnly()) return;
+  hideTimer = setTimeout(hideFootnote, 150);
+};
 
 for (const ref of prose.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')) {
   ref.addEventListener('mouseenter', () => showFootnote(ref));
@@ -114,10 +122,9 @@ for (const ref of prose.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref
   ref.addEventListener('focus', () => showFootnote(ref));
   ref.addEventListener('blur', hideSoon);
   // タッチの端末では、タップで吹き出しを出し、ページ末尾へは飛ばない。
-  // タップは focus を先に起こして吹き出しを出すので、ここで「出ていたら消す」をすると 1 回目で消えてしまう。
-  // 消すのは、外側のタップと Esc
+  // タップは focus を先に起こして吹き出しを出すので、ここで「出ていたら消す」をすると 1 回目で消えてしまう
   ref.addEventListener('click', (event) => {
-    if (!matchMedia('(hover: none)').matches) return;
+    if (!touchOnly()) return;
     event.preventDefault();
     showFootnote(ref);
   });

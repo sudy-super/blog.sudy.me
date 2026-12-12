@@ -20,7 +20,7 @@ npm run dev            # http://localhost:4321/ で下書きも表示される
 
 ~~~sh
 npm run post:publish my-post   # src/content/posts/my-post/ へ移り、リンクカードの情報と共有画像を作って保存する
-git add -A && git commit -m "記事を足す" && git push
+git add -A && git commit -m "feat: 記事 my-post を公開する" && git push
 npm run deploy                 # ビルドして blog.sudy.me に公開する
 ~~~
 

@@ -2,7 +2,7 @@
 import '../styles/global.scss';
 
 const { title, image, markdown } = Astro.props as { title?: string; image?: string; markdown?: string };
-const pageTitle = title ? `${title} | sudy` : 'blog | sudy';
+const pageTitle = title ? `${title} | sudume` : 'sudume';
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -28,12 +28,12 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="alternate" type="application/rss+xml" title="blog | sudy" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="sudume" href="/rss.xml" />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
-    <meta property="og:title" content={title ?? 'blog | sudy'} />
+    <meta property="og:title" content={title ?? 'sudume'} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
     <meta property="og:url" content={url} />
-    <meta property="og:site_name" content="blog | sudy" />
+    <meta property="og:site_name" content="sudume" />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

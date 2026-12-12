@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { defineMdastPlugin } from 'satteri';
 import { bundledLanguages, codeToHtml } from 'shiki';
 
-export type LinkMeta = { kind?: undefined; url: string; title: string; description?: string; image?: string; site: string };
+export type LinkMeta = { kind: 'card'; url: string; title: string; description?: string; image?: string; site: string };
 export type TweetMeta = { kind: 'tweet'; url: string; text: string; lang?: string; author: string; handle: string; date: string };
 export type AdventarMeta = { kind: 'adventar'; url: string; height: number };
 // 取得した行をそのまま保存するので、相手のファイルが変わっても、書いたときの中身が残る
@@ -53,7 +53,7 @@ export function parseMeta(html: string, url: string): LinkMeta | null {
   if (!title) return null;
   const description = clean(metaContent(html, 'og:description') ?? metaContent(html, 'description'));
   const image = httpUrl(clean(metaContent(html, 'og:image')), url);
-  return { url, title, ...(description && { description }), ...(image && { image }), site: new URL(url).hostname };
+  return { kind: 'card', url, title, ...(description && { description }), ...(image && { image }), site: new URL(url).hostname };
 }
 
 export function renderCard(meta: LinkMeta): string {
@@ -217,8 +217,10 @@ const render = (saved: Saved): string | Promise<string> => {
       return renderAdventar(saved);
     case 'github':
       return renderGithub(saved);
-    default:
+    case 'card':
       return renderCard(saved);
+    default:
+      throw new Error(`src/data/link-cards.json の ${(saved as Saved).url} の kind が不明です: ${(saved satisfies never as Saved).kind}`);
   }
 };
 

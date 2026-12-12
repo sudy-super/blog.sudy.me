@@ -50,6 +50,7 @@ test('parseMeta は og の値を読み、文字参照を戻し、画像の URL �
     '<title>T</title><meta property="og:title" content="A &amp; B">' +
     '<meta property="og:description" content="D"><meta property="og:image" content="/i.png">';
   assert.deepEqual(parseMeta(html, 'https://ex.com/p'), {
+    kind: 'card',
     url: 'https://ex.com/p',
     title: 'A & B',
     description: 'D',
@@ -66,6 +67,7 @@ test('parseMeta は、属性の順序と引用符が違っても読む', () => {
 
 test('parseMeta は、og がなければ <title> を使い、題名が取れなければ null を返す', () => {
   assert.deepEqual(parseMeta('<title>\n  T &#x3042;&#12356;\n</title>', 'https://www.ex.com/a'), {
+    kind: 'card',
     url: 'https://www.ex.com/a',
     title: 'T あい',
     site: 'www.ex.com',
@@ -81,6 +83,7 @@ test('parseMeta は、http と https 以外の画像の URL を捨てる', () =>
 
 test('renderCard は、取得した文字列を HTML として解釈させず、画像がなければ img を出さない', () => {
   const html = renderCard({
+    kind: 'card',
     url: 'https://ex.com/?a=1&b="2"',
     title: '<script>alert(1)</script>',
     description: '"><img src=x onerror=alert(1)>',
@@ -91,7 +94,7 @@ test('renderCard は、取得した文字列を HTML として解釈させず、
   assert.ok(!html.includes('<img src=x'));
   assert.ok(!html.includes('"onload="'));
   assert.ok(html.includes('href="https://ex.com/?a=1&amp;b=&quot;2&quot;"'));
-  assert.ok(!renderCard({ url: 'https://ex.com/', title: 'T', site: 'ex.com' }).includes('<img'));
+  assert.ok(!renderCard({ kind: 'card', url: 'https://ex.com/', title: 'T', site: 'ex.com' }).includes('<img'));
 });
 
 const PAGE = { type: 'text/html; charset=utf-8', body: '<title>相手</title>' };
@@ -99,7 +102,14 @@ const PAGE = { type: 'text/html; charset=utf-8', body: '<title>相手</title>' }
 test('カードになるのは本文の直下の URL だけの行 (箇条書き、引用、脚注の中は対象外)', async () => {
   const { html, saved, base } = await render('{base}/\n\n- {base}/\n\n> {base}/\n\n注[^1]\n\n[^1]: {base}/\n', PAGE);
   assert.equal(html.match(/class="link-card"/g)?.length, 1);
-  assert.deepEqual(saved, { [`${base}/`]: { url: `${base}/`, title: '相手', site: '127.0.0.1' } });
+  assert.deepEqual(saved, { [`${base}/`]: { kind: 'card', url: `${base}/`, title: '相手', site: '127.0.0.1' } });
+});
+
+test('保存データに kind がないと、その URL を示して止まる', async () => {
+  const cacheFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'link-card-')), 'cache.json');
+  fs.writeFileSync(cacheFile, JSON.stringify({ 'https://ex.com/': { url: 'https://ex.com/', title: 'T', site: 'ex.com' } }));
+  const plugin = createLinkCardPlugin({ cacheFile, save: false });
+  await assert.rejects(async () => markdownToHtml('https://ex.com/\n', { mdastPlugins: [plugin] }), /https:\/\/ex\.com\/ の kind が不明/);
 });
 
 // 開発サーバーは下書きも表示するので、書くと、下書きの URL と題名がコミットするファイルに入る

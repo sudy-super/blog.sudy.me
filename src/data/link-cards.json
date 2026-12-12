@@ -1,5 +1,6 @@
 {
   "https://docs.astro.build/en/getting-started/": {
+    "kind": "card",
     "url": "https://docs.astro.build/en/getting-started/",
     "title": "Getting started",
     "description": "Guides, resources, and API references to help you build with Astro — the web framework for content-driven websites.",

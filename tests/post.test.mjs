@@ -131,7 +131,7 @@ test('saveLinkCards は、公開した記事の URL だけの行を取得して�
     await saveLinkCards(posts, cacheFile);
     // 本文の直下の URL だけ。箇条書きの中の URL と、下書きの URL は入らない
     assert.deepEqual(JSON.parse(await fs.readFile(cacheFile, 'utf8')), {
-      [url]: { url, title: '相手のページ', site: '127.0.0.1' },
+      [url]: { kind: 'card', url, title: '相手のページ', site: '127.0.0.1' },
     });
   } finally {
     server.close();

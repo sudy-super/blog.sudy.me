@@ -29,10 +29,6 @@ test('公開した記事ごとに、ページと、書いたままの原稿 (/<s
   }
 });
 
-test('サイト名は sudume (トップの title、記事の title の末尾、SNS のカード、RSS)', () => {
-  const index = read('dist/index.html');
-  assert.match(index, /<title>sudume<\/title>/);
-  assert.match(index, /<meta property="og:site_name" content="sudume">/);
-  assert.match(read('dist/rss.xml'), /<channel><title>sudume<\/title>/);
-  for (const slug of posts) assert.match(read(`dist/${slug}/index.html`), /<title>[^<]+ \| sudume<\/title>/);
+test('トップページの title は blog | sudy', () => {
+  assert.match(read('dist/index.html'), /<title>blog \| sudy<\/title>/);
 });

@@ -21,13 +21,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 
 <Layout title={post.title} image={image} markdown={`/${post.slug}.md`}>
   <div class="article-layout">
-    <a class="home-link" href="/" aria-label="記事の一覧">
-      <svg viewBox="0 0 48 36" aria-hidden="true">
-        <path class="home-link__beak" d="M1 12.6 10.4 9.4 11.2 13Z"></path>
-        <path d="M10 11c.8-4.8 4.4-7.6 8.6-7.4 4.4.2 6.8 3.6 6 7.8 6.4.6 11.8 4 15 9l6.8 10.2"></path>
-        <path class="home-link__belly" d="M10.6 16.2c-.2 6.4 4 10.8 10.8 11.6 5 .6 9.6-.8 12.8-3.4M21 31.4l-3.8 3.2"></path>
-      </svg>
-    </a>
     <article>
       <header class="article__header">
         <h1>{post.title}</h1>
@@ -115,40 +108,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     position: relative;
     max-width: $content-width;
     margin: 4rem auto 0;
-  }
-
-  // すずめ。押すと記事の一覧へ戻る。題名の上の余白に重ねて置き、題名と目次の位置を変えない
-  .home-link {
-    position: absolute;
-    bottom: calc(100% + 1.5rem);
-    left: 0;
-    display: block;
-    color: var(--color-muted);
-
-    &:hover {
-      color: var(--color-text);
-    }
-
-    svg {
-      display: block;
-      width: 1.75rem;
-      height: auto;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 4.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-  }
-
-  .home-link__beak {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  // 胸からおなかと脚は、頭から尾の線より薄くして、2 本の線に見せる
-  .home-link__belly {
-    stroke-opacity: 0.6;
   }
 
   .article__header {

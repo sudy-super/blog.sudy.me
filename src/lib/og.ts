@@ -93,7 +93,8 @@ export async function renderOgSvg(title: string): Promise<string> {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      padding: '112px 80px 64px',
+      // 下の 128px (画像の高さの約 20%) は空ける。X のリンクカードは、スマートフォンでは下から約 108px に題名の帯を重ねる
+      padding: '112px 80px 128px',
       background: BACKGROUND,
       fontFamily: fonts.map((font) => font.name).join(', '),
       fontWeight: 700,
@@ -108,7 +109,7 @@ export async function renderOgSvg(title: string): Promise<string> {
           letterSpacing: '-0.02em',
           color: TEXT,
           wordBreak: 'break-word',
-          lineClamp: 4,
+          lineClamp: 3,
         },
         keepPhrases(title),
       ),

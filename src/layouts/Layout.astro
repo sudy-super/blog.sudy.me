@@ -1,14 +1,7 @@
 ---
 import '../styles/global.scss';
 
-interface Props {
-  title?: string;
-  image?: string;
-  // 記事のページだけ: 原稿の Markdown の URL (src/pages/[slug].md.ts)
-  markdown?: string;
-}
-
-const { title, image, markdown } = Astro.props;
+const { title, image, markdown } = Astro.props as { title?: string; image?: string; markdown?: string };
 const pageTitle = title ? `${title} | sudy` : 'blog | sudy';
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -19,9 +12,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      // 描画の前に配色を決める。あとから決めると、暗い配色を選んだ人に明るい画面が一瞬見える。
-      // 保存した選択がなければ、端末の設定に合わせる。localStorage を禁止しているブラウザでは読み出しが例外になるので、
-      // その場合も「保存した選択がない」として扱う
+      // 描画の前に配色を決める (あとからだと、暗い配色を選んだ人に明るい画面が一瞬見える)。
+      // 保存した選択がなければ端末の設定。localStorage を禁止しているブラウザでは、読み出しが例外になる
       {
         let saved = null;
         try {
@@ -89,7 +81,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
   @use 'sass:math';
   @use '../styles/variables' as *;
 
-  // スクロールしても右上に残す。ヘッダーの帯は本文への操作を邪魔しないよう、ボタンだけがクリックを受ける
+  // 帯は本文への操作を邪魔しないよう、ボタンだけがクリックを受ける
   .site-header {
     position: sticky;
     top: 0;
@@ -103,20 +95,18 @@ const url = new URL(Astro.url.pathname, Astro.site);
     pointer-events: none;
   }
 
-  // 本文が画面の上端に近づくと、地の色に溶けて消えていく帯 (iOS の画面の上端と同じ見え方)。
-  // 主役は地の色の膜で、上へ行くほど濃くなり、上端の近くで地の色だけになる。ぼかしは、縁を和らげる程度に弱く添える。
-  // 値の根拠は tasks/design.md の「上端のぼかし」
-  // ぼかしの層の数。Layout の span は、これに地の色の膜の 1 枚を足した数にする
+  // 本文が画面の上端で地の色に溶けて消えていく帯 (iOS と同じ見え方)。主役は地の色の膜で、ぼかしは縁を和らげる程度。
+  // 層の数。上の span は、これに膜の 1 枚を足した数
   $blur-layers: 5;
   $blur-max: 4px;
-  // 1 層が現れきるまでの距離。5 層で 50px (本文の約 1.7 行) かけて、鮮明から最大までぼける
+  // 1 層が現れきるまでの距離
   $blur-step: 0.625rem;
-  // 上端からこの高さまでは、最大のまま一定にする (切り替えボタンの下端 52px の少し下まで)
+  // 上端からこの高さまでは最大のまま (切り替えボタンの下端の少し下まで)
   $blur-plateau: 3.3125rem;
-  // 層を重ねると、半径は二乗の和の平方根になる。全層の合計が $blur-max になるよう、最初の層の半径を決める
+  // 重ねたぼかしの半径は二乗の和の平方根。全層で $blur-max になる最初の層の半径
   $blur-base: math.div($blur-max, math.sqrt(math.div(math.pow(4, $blur-layers) - 1, 3)));
 
-  // ページの先頭に置く、高さのない目印。画面から出たら、スクロールし始めたと分かる (src/scripts/theme.ts)
+  // 画面から出たら、スクロールし始めたと分かる (src/scripts/theme.ts)
   .scroll-sentinel {
     position: absolute;
     top: 0;
@@ -126,16 +116,15 @@ const url = new URL(Astro.url.pathname, Astro.site);
 
   .site-header__blur {
     position: absolute;
-    // 帯の高さは $blur-plateau + $blur-step x 層の数 (103px)。ヘッダーより下へはみ出す分を bottom で伸ばす
+    // 帯の高さは $blur-plateau + $blur-step x 層の数。ヘッダーより下へはみ出す分を bottom で伸ばす
     inset: 0 0 #{$header-height - $blur-plateau - $blur-step * $blur-layers};
     z-index: -1;
 
-    // この要素には opacity も mask も filter も付けない (付けると中身が 1 枚の絵にまとめられ、後ろの本文をぼかせなくなる)。
-    // 現す・消すの指定は、中の層に 1 枚ずつ付ける
+    // この要素に opacity、mask、filter を付けると、中身が 1 枚の絵にまとめられ、後ろの本文をぼかせなくなる。
+    // 現す・消すは中の層に付ける
     > span {
       position: absolute;
       inset: 0;
-      // ページの先頭では帯を消す (記事の題名が、帯の高さの中にあるため)。スクロールし始めたら現す
       opacity: 0;
       transition: opacity 0.2s ease;
 
@@ -153,8 +142,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       }
     }
 
-    // 最後の 1 枚は、地の色の膜。下端から上へ、最初はゆるやかに、上へ行くほど急に濃くなり、
-    // 移り変わりの上端で地の色だけになる (その上の、切り替えボタンの高さは地の色で覆う)
+    // 地の色の膜。上へ行くほど急に濃くなり、切り替えボタンの高さは地の色で覆う
     > span:last-child {
       $fade: $blur-step * $blur-layers;
       background: linear-gradient(
@@ -203,9 +191,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     height: 1.25rem;
   }
 
-  // 太陽と月を 1 つの絵にして、形を変えながら行き来する。
-  // 太陽は「小さな円と光線」、月は「大きな円の右上を、別の円 (bite) でくり抜いた形」。
-  // いまの配色を示すので、明るい配色のときが太陽、暗い配色のときが月
+  // いまの配色を示す。太陽は「小さな円と光線」、月は「大きな円の右上を、別の円 (bite) でくり抜いた形」
   .theme-toggle__body,
   .theme-toggle__bite,
   .theme-toggle__rays {

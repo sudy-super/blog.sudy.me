@@ -4,10 +4,8 @@ import type { Delete, Emphasis, Link, Paragraph, PhrasingContent, Strong } from 
 
 const renderMath = (displayMode: boolean) => (node: { value: string }) => ({
   raw: katex.renderToString(node.value, {
-    // 数式の誤りを赤字で出さず、ビルドを止める
     throwOnError: true,
-    // 数式の中に日本語をそのまま書くとエラーにする。本文の「$10 から $20」を数式と取り違えたまま公開しないため。
-    // 数式の中で日本語を使うときは \text{...} で囲む
+    // 本文の「$10 から $20」を数式と取り違えたまま公開しないよう、数式の中の日本語は誤りにする (\text{...} で囲めば使える)
     strict: (code: string) => (code === 'unicodeTextInMathMode' ? 'error' : 'warn'),
     displayMode,
   }),
@@ -20,8 +18,6 @@ export const mathPlugin = defineMdastPlugin({
   math: renderMath(true),
 });
 
-const hasNewline = (node: PhrasingContent) => node.type === 'text' && node.value.includes('\n');
-
 const splitAtNewlines = (node: PhrasingContent): PhrasingContent[] =>
   node.type === 'text' && node.value.includes('\n')
     ? node.value
@@ -32,11 +28,11 @@ const splitAtNewlines = (node: PhrasingContent): PhrasingContent[] =>
     : [node];
 
 const breakLines: MdastVisitorFn<Paragraph | Emphasis | Strong | Delete | Link> = (node, ctx) => {
-  if (node.children.some(hasNewline)) ctx.setField(node, 'children', node.children.flatMap(splitAtNewlines));
+  if (node.children.some((c) => c.type === 'text' && c.value.includes('\n'))) ctx.setField(node, 'children', node.children.flatMap(splitAtNewlines));
 };
 
-// satteri の features.breaks は npm の配布物 (0.11.7) にまだ入っていないので、同じ変換を自前で行う。
-// コードと生の HTML は text ではないノードなので、改行はそのまま残る。
+// 段落の中の改行を、そのまま改行にする (satteri 0.11.7 の配布物には features.breaks がまだない)。
+// コードと生の HTML は text ではないので、改行はそのまま残る
 export const breaksPlugin = defineMdastPlugin({
   name: 'breaks',
   paragraph: breakLines,
@@ -46,16 +42,14 @@ export const breaksPlugin = defineMdastPlugin({
   link: breakLines,
 });
 
-// HTML にするときに付ける属性。mdast の型は、この項目を使う側が宣言を足す作りになっている
 declare module 'mdast' {
   interface ParagraphData {
     hProperties?: { className: string[] };
   }
 }
 
-// 表の直前の、斜体だけの段落を、表の説明文にする。書き方は「*説明文*、空行、表」。
-// 論文の慣習どおり、表の説明文は表の上に置く (画像の説明文は下)。
-// breaksPlugin のあとに通す (先に通すと、置き換えた要素の中の改行が、改行にならない)
+// 表の直前の、斜体だけの段落を、表の説明文にする (論文の慣習どおり、表の説明文は表の上)。
+// breaksPlugin のあとに通す (先に通すと、説明文の中の改行が改行にならない)
 export const tableCaptionPlugin = defineMdastPlugin({
   name: 'table-caption',
   paragraph(node, ctx) {
@@ -63,7 +57,6 @@ export const tableCaptionPlugin = defineMdastPlugin({
     if (node.children.length !== 1 || only.type !== 'emphasis') return;
     const index = ctx.indexOf(node);
     if (index === undefined || ctx.parent(node)!.children[index + 1]?.type !== 'table') return;
-    // 斜体の印を外し、中身だけを専用のクラスの段落に入れる
     return { type: 'paragraph', data: { hProperties: { className: ['table-caption'] } }, children: only.children };
   },
 });

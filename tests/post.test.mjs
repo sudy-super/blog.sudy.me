@@ -4,11 +4,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
-import { createDraft } from '../scripts/new-post.mjs';
-import { publishDraft } from '../scripts/publish-post.mjs';
-import { localDate } from '../src/lib/date.ts';
-import { saveLinkCards } from '../scripts/link-cards.mjs';
-import { saveOgImages } from '../scripts/og.mjs';
+import { createDraft, publishDraft, saveLinkCards, saveOgImages } from '../scripts/post.mjs';
+import { isDateOnly, localDate } from '../src/lib/date.ts';
+import { slugError } from '../src/lib/slug.ts';
 import { readOgSource } from '../src/lib/og.ts';
 
 let drafts;
@@ -47,6 +45,18 @@ test('localDate は手元の日付を返す (UTC に換算しない)', () => {
   assert.equal(localDate(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
 });
 
+test('記事の日付は、時刻のない形だけを認める', () => {
+  assert.ok(isDateOnly(new Date('2026-12-11')));
+  assert.ok(!isDateOnly(new Date('2026-12-11T00:30:00+09:00')));
+  assert.ok(!isDateOnly(new Date('2026-12-11T09:00:00Z')));
+});
+
+test('slug は英小文字と数字のハイフン区切りで、ほかのページの URL と重ならない', () => {
+  for (const ok of ['a', 'per-layer-embeddings', 'ioai2024', '2026-review']) assert.equal(slugError(ok), null, ok);
+  for (const ng of ['', 'My-Post', 'a_b', 'a--b', '-a', 'a-', '日本語', 'a/b', 'a.md', 'a b', '404', 'index', 'og'])
+    assert.equal(typeof slugError(ng), 'string', ng);
+});
+
 test('publishDraft は下書きをフォルダごと移し、日付がなければ今日を入れる', async () => {
   await writeDraft('hello', '---\ntitle: "題名"\n---\n本文\n');
   await fs.writeFile(path.join(drafts, 'hello', 'fig.png'), 'png');
@@ -68,6 +78,12 @@ test('publishDraft は、値が空の date に今日を入れる', async () => {
   await writeDraft('empty', '---\ntitle: "題名"\ndate:\n---\n本文\n');
   const out = await publishDraft('empty', drafts, posts, now);
   assert.equal(await fs.readFile(out, 'utf8'), '---\ntitle: "題名"\ndate: 2026-12-11\n---\n本文\n');
+});
+
+test('publishDraft は、複数行の題名の途中に日付を入れない', async () => {
+  await writeDraft('multi', '---\ntitle: >-\n  長い\n  題名\n---\n本文\n');
+  const out = await publishDraft('multi', drafts, posts, now);
+  assert.equal(await fs.readFile(out, 'utf8'), '---\ntitle: >-\n  長い\n  題名\ndate: 2026-12-11\n---\n本文\n');
 });
 
 test('publishDraft は、本文に date: と書いてあっても項目とは見なさない', async () => {
@@ -96,7 +112,6 @@ test('publishDraft は、公開先に同じ slug があるとき、下書きが�
   assert.equal(await fs.readFile(path.join(drafts, 'dup', 'index.md'), 'utf8'), '---\ntitle: "下書き"\n---\n');
 });
 
-// 記事の中の URL だけの行について、相手のページの情報を取得して保存する (Astro のビルドを通さない)
 const servePage = async (title) => {
   const server = http.createServer((_, res) =>
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(`<title>${title}</title>`),

@@ -1,7 +1,6 @@
 @use 'variables' as *;
 
-// Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する。
-// 囲みは枠線ではなく面の色の差で付ける。線を引くのは、大きい見出しの下と表の行だけ
+// Markdown から作られる本文。中の要素には class が付かないので、要素名で指定する
 .prose {
   > :first-child {
     margin-top: 0;
@@ -15,7 +14,10 @@
   pre,
   table,
   .link-card,
-  .katex-display {
+  .katex-display,
+  .tweet-embed,
+  .github-embed,
+  .adventar-embed {
     margin: 1.5rem 0;
   }
 
@@ -78,7 +80,7 @@
     margin-top: 0.25rem;
   }
 
-  // 箇条書きの印、番号、引用の文字は、本文と同じ色にする (薄くしない)
+  // 引用の文字は、本文と同じ色にする (薄くしない)
   blockquote {
     margin-inline: 0;
     padding-left: 1.25rem;
@@ -110,7 +112,6 @@
     display: none;
   }
 
-  // 画像と表の説明文 (画像の説明文は画像の下、表の説明文は表の上)
   img + br + em,
   .table-caption {
     display: block;
@@ -126,7 +127,7 @@
   }
 
   // --- コード
-  // 文中のコードは、周りの文字に対する比で小さくする (見出しの中では、見出しに合わせて大きくなる)
+  // 周りの文字に対する比で小さくする (見出しの中では、見出しに合わせて大きくなる)
   code {
     font-family: $font-mono;
     font-size: #{$code-ratio}em;
@@ -139,7 +140,6 @@
   }
 
   pre {
-    margin: 1.5rem 0;
     padding: 1.125rem 1.25rem;
     border-radius: 0.5rem;
     background: var(--color-code-bg);
@@ -150,20 +150,20 @@
     overflow-x: auto;
     overflow-wrap: normal;
 
-    // 狭い画面では、文字を 1 段小さくし、左右の余白を詰めて、1 行に入る字数を増やす (Zenn と同じ考え方)
+    // 狭い画面では、文字を 1 段小さくし、左右の余白を詰めて、1 行の字数を増やす (Zenn と同じ考え方)
     @media (max-width: 37.5rem) {
       padding-inline: 0.875rem;
       font-size: $text-code-narrow;
     }
 
-    // コードブロックの大きさは pre で決める。中の code で、比をもう一度掛けない (掛けると 12.25px になる)
+    // 比をもう一度掛けない
     code {
       font-size: inherit;
     }
   }
 
-  // Shiki は色を変数だけで出す (defaultColor: false)。コードブロックは明暗どちらでも暗い地なので、
-  // 常に暗い配色用の色を使う。Markdown のコードブロックには astro-code、GitHub の埋め込みには shiki のクラスが付く
+  // コードブロックは明暗どちらでも暗い地なので、常に暗い配色用の色を使う。
+  // Markdown のコードブロックには astro-code、GitHub の埋め込みには shiki のクラスが付く
   :is(.astro-code, .shiki) span {
     color: var(--shiki-dark);
     font-style: var(--shiki-dark-font-style);
@@ -171,18 +171,17 @@
     text-decoration: var(--shiki-dark-text-decoration);
   }
 
-  // --- 表。全部のマスを、薄い 1px の線で囲む (itsu.dev、PocoPota、n4mlz、Zenn、GitHub と同じ組み方)
+  // --- 表。全部のマスを、薄い 1px の線で囲む
   table {
-    // 列が多い表は、ページではなく表の中で横に動かす (スクリプトに頼らない)
+    // 列が多い表は、ページではなく表の中で横に動かす
     display: block;
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
-    // 表は、文章より詰めて組む (Zenn と同じ考え方。並べた値を見比べやすく、狭い画面にも収まりやすい)
+    // 文章より詰めて組む (Zenn と同じ考え方)
     font-size: $text-small;
     line-height: 1.6;
-    // マスの中の文は、本文と同じく折り返して、表を本文の幅に収める (itsu.dev、PocoPota、Zenn と同じ)。
-    // 英数字の語は、語の途中では折り返さない。語だけで収まらない表は、表の中で横に動く
+    // マスの中の文は折り返して本文の幅に収めるが、英数字の語の途中では折り返さない
     overflow-wrap: normal;
   }
 
@@ -192,12 +191,11 @@
     border: 1px solid var(--color-border);
   }
 
-  // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する
   th {
     font-weight: 700;
   }
 
-  // 表の説明文は、表の上に置く。表との間は、画像と説明文の間と同じ 0.75rem
+  // 表の説明文は表の上 (画像の説明文は下)
   .table-caption {
     margin-bottom: 0.75rem;
   }
@@ -211,21 +209,17 @@
     font-size: 1.1em;
   }
 
-  // 文中の数式は、途中で折り返せない 1 つの塊として描かれる。段落より長い式がページを横に広げないよう、
-  // 段落の幅を上限にして、収まらない分は式の中で横に動かす (短い式は、これまでどおり文の中に並ぶ)。
-  // 表のマスの中の式は除く。表の列は中身に合わせて広がり、はみ出す分は表ごと横に動くので、抑える必要がない。
-  // 抑えると、列の幅が「下の負の余白を引いたあとの式の幅」で決まり、余白の分だけ式の右端が切れる
-  // 表のマスの中の式は、途中で折り返さない (マスの中の文は折り返すので、式だけ止める)
   :is(th, td) .katex {
     white-space: nowrap;
   }
 
+  // 文中の数式は折り返せない塊なので、段落より長い式は、式の中で横に動かす。
+  // 表のマスの中は除く (列が式に合わせて広がるので要らない。付けると、負の余白の分だけ式の右端が切れる)
   :not(.katex-display) > .katex:not(:is(th, td) *) {
     display: inline-block;
     max-width: 100%;
     overflow-x: auto;
-    // overflow-x を auto にすると、縦方向も切られる。下付きや上付きの字は式の箱から上下左右に少しはみ出すので、
-    // その分を箱の内側の余白として取り込み、同じ量の負の余白で、行の高さと字の間隔への影響を打ち消す
+    // overflow-x: auto は縦も切るので、箱からはみ出す添字の分を余白として取り込み、負の余白で打ち消す
     padding: 0.25em 0.15em;
     margin: -0.25em -0.15em;
     vertical-align: bottom;
@@ -314,21 +308,14 @@
 
   // --- X の投稿の埋め込み (src/scripts/tweets.ts)
   .tweet-embed {
-    margin: 1.5rem 0;
-
-    // X のスクリプトが置く埋め込み (最大 550px) を、画像と同じく中央に寄せる。
-    // 上下の余白は、X のスクリプトが付ける 10px を消して、外側の余白にそろえる
-    // .tweet-embed__light と .tweet-embed__dark の中に置かれる
+    // X のスクリプトが付ける上下の 10px を消し、中央に寄せる
     .twitter-tweet {
       margin: 0 auto !important;
     }
 
-    // 明るい配色と暗い配色の埋め込みを両方作ってあり、同じ場所に重ねて、ページの配色に合うほうだけを見せる
-    // (src/scripts/tweets.ts)。見えないほうは、透明にして、マウスの操作も通さない。
-    // - display: none にはしない。X のスクリプトは、画面の配置から外れた埋め込みの高さを 0 にするので、
-    //   切り替えた瞬間にページが縮み、ページの位置がずれる
-    // - visibility: hidden も使えない。X のスクリプトが、埋め込みの枠に visibility: visible を直接書くので、
-    //   親を隠しても枠だけが見えてしまう。opacity は、子の指定では戻せない
+    // 明暗の埋め込みを重ね、配色に合わないほうを透明にする。
+    // display: none は X のスクリプトが高さを 0 にし、切り替えた瞬間にページの位置がずれる。
+    // visibility: hidden は X のスクリプトが枠に visibility: visible を書くので、隠れない
     display: grid;
 
     > div {
@@ -341,33 +328,28 @@
       pointer-events: none;
     }
 
-    // 埋め込みの中のページは、配色を light と宣言している (暗い見た目のときも)。
-    // 枠の側が dark だと、宣言が食い違うので、ブラウザは透明ではなく白い地で描き、角の丸みの外が白く見える
-    // (CSS の仕様: css-color-adjust)。枠の側を light にそろえて、透明のままにする
+    // 中のページは暗い見た目でも light と宣言している。枠の側が dark だと食い違い、
+    // ブラウザが白い地で描いて、角の丸みの外が白く見える (css-color-adjust)
     iframe {
       color-scheme: light;
     }
   }
 
-  // --- GitHub のファイルの埋め込み (src/lib/link-card.ts)。GitHub のページの一部を写したものなので、
-  // ふつうのコードブロック (常に暗い地) と違い、ページの配色に合わせる (Zenn と同じ)。見出しとコードを、1 つの枠にまとめる
+  // --- GitHub のファイルの埋め込み (src/lib/link-card.ts)。ふつうのコードブロックと違い、ページの配色に合わせる (Zenn と同じ)
   .github-embed {
-    margin: 1.5rem 0;
     border: 1px solid var(--color-border);
     border-radius: 0.5rem;
     overflow: hidden;
 
     pre {
       margin: 0;
-      // 上下は、見出しの帯と線で区切られているので詰める。行間 (1.75 倍) の半分の空きが足されるので、
-      // 字から枠までの見た目の余白は約 10px になる (Zenn と同じくらい)
+      // 見出しの帯で区切られているので詰める。行間の半分が足され、字から枠までは約 10px
       padding-block: 0.375rem;
       border-radius: 0;
       background: var(--color-raised);
       color: var(--color-text);
     }
 
-    // 色づけも、ページの配色に合わせる (ふつうのコードブロックは、常に暗い配色の色)
     :root:not([data-theme='dark']) & span {
       color: var(--shiki-light);
       font-style: var(--shiki-light-font-style);
@@ -375,7 +357,7 @@
       text-decoration: var(--shiki-light-text-decoration);
     }
 
-    // 行番号。元のファイルの行番号から始まる (pre の counter-reset)。幅は、最後の行番号の桁数 (--line-digits) に合わせ、左に余白を作らない
+    // 元のファイルの行番号 (pre の counter-reset)。幅は最後の行番号の桁数 (--line-digits) にして、左に余白を作らない
     .line::before {
       counter-increment: line;
       content: counter(line);
@@ -411,7 +393,6 @@
       min-width: 0;
     }
 
-    // ファイルへのリンクは、本文のリンクと同じ青
     a {
       overflow: hidden;
       color: var(--color-accent);
@@ -430,16 +411,15 @@
     color: var(--color-muted);
   }
 
-  // --- Adventar のカレンダーの埋め込み (高さは、Adventar の公式の窓口が返した値を height 属性に入れてある)
+  // --- Adventar のカレンダーの埋め込み (高さは height 属性)
   .adventar-embed {
     display: block;
     width: 100%;
-    margin: 1.5rem 0;
     border: 0;
   }
 
   // --- 脚注
-  // 番号を文字の上端へ上げる。line-height: 0 で、番号のある行だけ行の間隔が広がるのを防ぐ (normalize.css と同じ値)
+  // line-height: 0 で、番号のある行だけ行の間隔が広がるのを防ぐ (normalize.css と同じ値)
   sup {
     position: relative;
     top: -0.5em;
@@ -451,8 +431,7 @@
   [data-footnote-ref] {
     padding: 0 0.15em;
     text-decoration: none;
-    // 注釈の一覧の矢印から戻ったとき、番号を画面の上端ではなく中央に出す。
-    // 飛び先は「scroll-padding-top (ヘッダーの高さ) + この値」の位置に来るので、合わせて画面の半分になるようにする
+    // 注釈の一覧の矢印から戻ったとき、番号を画面の中央に出す (scroll-padding-top と合わせて画面の半分)
     scroll-margin-top: calc(50dvh - #{$header-height} - 0.5em);
 
     &::before {
@@ -468,17 +447,11 @@
     margin-top: 3.25rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--color-border);
-    // 文字は小さくするが、色は本文と同じにする (小さくて薄いと読みにくい)
+    // 色は本文と同じ (小さくて薄いと読みにくい)
     font-size: $text-small;
 
     h2 {
-      // 見出しは読み上げにだけ伝える
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+      @include visually-hidden;
     }
 
     p {
@@ -491,20 +464,14 @@
   }
 }
 
-// 注釈の吹き出し。本文の外 (body の直下) に置くので、.prose の外で指定する
+// 注釈の吹き出しは body の直下に置くので、.prose の外で指定する
 .footnote-popover {
+  @include floating;
   position: absolute;
   // 上端のぼかしの帯 (z-index: 20) より上
   z-index: 30;
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--color-raised);
-  // 枠線も、線に見える 1px の輪郭も付けず、ぼかした影だけで地から浮かせる。
-  // 近くて濃い影が縁を示し、遠くて薄い影が高さを示す
-  box-shadow:
-    0 1px 6px rgb(15 20 29 / 10%),
-    0 10px 32px rgb(15 20 29 / 14%);
   font-size: $text-small;
   line-height: 1.7;
 

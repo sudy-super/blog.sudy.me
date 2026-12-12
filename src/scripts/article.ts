@@ -1,22 +1,12 @@
-// 記事のページの動き: 目次の強調、注釈の吹き出し、シェア
-
+// 記事のページの動き: 目次、注釈の吹き出し、シェア
 export {};
-
-const prose = document.querySelector<HTMLElement>('.prose')!;
-
-// クリップボードへの書き込みは、権限がないときや http で開いているときに失敗する
-const copy = (text: string) =>
-  navigator.clipboard.writeText(text).then(
-    () => true,
-    () => false,
-  );
 
 // --- 目次: いま読んでいる見出しを強調する
 const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
 if (tocLinks.length) {
   const headings = tocLinks.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))!);
   const update = () => {
-    // 画面の上端から少し下の線を越えた、最後の見出しが現在位置
+    // 画面の上端から少し下の線を越えた、最後の見出しが現在位置。
     // 低い画面でも、目次のリンクで飛んだ先の見出し (上端から 4.5rem) を越えた扱いにする
     const line = Math.max(window.innerHeight * 0.25, 120);
     let current = 0;
@@ -41,8 +31,7 @@ if (tocLinks.length) {
   update();
 }
 
-// --- 目次の開閉: 高さをなめらかに変える (itsu.dev と同じ作り)。
-// 開閉そのものは <details> がする。ここでは、押したときに標準の開閉を止め、高さの動きを付けてから開閉する
+// --- 目次の開閉: 標準の開閉を止め、高さを動かしてから開閉する (CSS だけの方法は Safari と Firefox が未対応)
 const toc = document.querySelector<HTMLDetailsElement>('details.toc');
 if (toc) {
   const summary = toc.querySelector('summary')!;
@@ -72,7 +61,7 @@ if (toc) {
   });
 }
 
-// --- 注釈: 番号にマウスを載せる、フォーカスする、タップすると、注釈の文章を出す
+// --- 注釈の吹き出し
 const popover = document.createElement('div');
 popover.className = 'footnote-popover';
 popover.setAttribute('role', 'tooltip');
@@ -105,24 +94,22 @@ function hideFootnote() {
   shownFor = null;
 }
 
-// タッチの端末 (マウスを載せる操作がない) か
 const touchOnly = () => matchMedia('(hover: none)').matches;
 
-// マウスを番号から吹き出しへ移す間に消えないよう、少し待ってから消す。
-// タッチの端末では、マウスが離れた・フォーカスが外れた、では消さない。iOS の Safari は、タップのあとに
-// mouseleave や blur を送ってくることがあり、出したばかりの吹き出しが消えてしまう。消すのは、外側のタップと Esc
+// マウスを番号から吹き出しへ移す間に消えないよう、少し待つ。
+// タッチの端末では消さない (iOS の Safari は、タップのあとに mouseleave や blur を送ってくる)。外側のタップと Esc で消す
 const hideSoon = () => {
   if (touchOnly()) return;
   hideTimer = setTimeout(hideFootnote, 150);
 };
 
-for (const ref of prose.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')) {
+for (const ref of document.querySelectorAll<HTMLAnchorElement>('.prose a[data-footnote-ref]')) {
   ref.addEventListener('mouseenter', () => showFootnote(ref));
   ref.addEventListener('mouseleave', hideSoon);
   ref.addEventListener('focus', () => showFootnote(ref));
   ref.addEventListener('blur', hideSoon);
-  // タッチの端末では、タップで吹き出しを出し、ページ末尾へは飛ばない。
-  // タップは focus を先に起こして吹き出しを出すので、ここで「出ていたら消す」をすると 1 回目で消えてしまう
+  // タッチの端末では、ページ末尾へ飛ばずに吹き出しを出す。
+  // タップは focus を先に起こして吹き出しを出すので、ここで「出ていたら消す」をすると 1 回目で消える
   ref.addEventListener('click', (event) => {
     if (!touchOnly()) return;
     event.preventDefault();
@@ -149,7 +136,12 @@ function setShareMenu(open: boolean) {
 
 shareButton.addEventListener('click', () => setShareMenu(shareMenu.hasAttribute('hidden')));
 copyItem.addEventListener('click', async () => {
-  copyItem.textContent = (await copy(canonical)) ? 'コピーしました' : 'コピーできませんでした';
+  // 権限がないときや、http で開いているときに失敗する
+  const copied = await navigator.clipboard.writeText(canonical).then(
+    () => true,
+    () => false,
+  );
+  copyItem.textContent = copied ? 'コピーしました' : 'コピーできませんでした';
   setTimeout(() => {
     copyItem.textContent = 'リンクをコピー';
     setShareMenu(false);
@@ -157,7 +149,7 @@ copyItem.addEventListener('click', async () => {
 });
 xItem.addEventListener('click', () => setShareMenu(false));
 
-// --- 開いているものを、外側のクリックと Esc で閉じる
+// --- 外側のクリックと Esc で閉じる
 document.addEventListener('click', (event) => {
   const target = event.target as Node;
   if (!shareButton.contains(target) && !shareMenu.contains(target)) setShareMenu(false);

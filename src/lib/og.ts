@@ -10,21 +10,20 @@ import sharp from 'sharp';
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-// 色は src/styles/global.scss の明るい配色と合わせる
+// src/styles/global.scss の明るい配色
 const BACKGROUND = '#fafbfd';
 const TEXT = '#172238';
 const MUTED = '#5b6880';
+const AVATAR_SIZE = 64;
 
-// import.meta.url は使えない (ビルド後は dist 内のチャンクを指す)。npm の各コマンドはリポジトリの直下で動く
+// パスはリポジトリの直下から (import.meta.url は、ビルド後は dist の中を指す)
 const FONT_DIR = 'node_modules/@fontsource/noto-sans-jp';
 
-// Noto Sans JP は、字の範囲ごとに 120 個ほどのファイルに分かれている (unicode.json が、ファイルの名前と字の範囲の表)。
+// Noto Sans JP は、字の範囲ごとに 120 個ほどのファイルに分かれている (unicode.json が、名前と範囲の表)。
 // 題名に出てくる字を含むファイルだけを読む
-type Subset = { name: string; ranges: [number, number][] };
-
-const subsets: Promise<Subset[]> = fs.readFile(`${FONT_DIR}/unicode.json`, 'utf8').then((json) =>
+const subsets: Promise<{ name: string; ranges: [number, number][] }[]> = fs.readFile(`${FONT_DIR}/unicode.json`, 'utf8').then((json) =>
   Object.entries(JSON.parse(json) as Record<string, string>).map(([key, value]) => ({
-    // 鍵は `[119]` か `latin` の形。ファイルの名前では角括弧が付かない
+    // 鍵は `[119]` か `latin`。ファイルの名前には角括弧が付かない
     name: key.replace(/^\[(.+)\]$/, '$1'),
     ranges: value.split(',').map((range): [number, number] => {
       const [from, to = from] = range.replace(/^U\+/i, '').split('-');
@@ -39,38 +38,31 @@ const loadFont = (name: string) => {
   return fontFiles.get(name)!;
 };
 
-// 題名を描くのに要るフォント。フォントにない字があれば、その字を示して失敗する
 async function fontsFor(text: string) {
   const all = await subsets;
   const names = new Set<string>();
   const missing = new Set<string>();
   for (const char of text) {
     const code = char.codePointAt(0)!;
-    // 空白と改行、字の形を切り替えるだけの符号 (異体字セレクタ) は、絵にならない
+    // 空白と異体字セレクタは、絵にならない
     if (/\s/.test(char) || (code >= 0xfe00 && code <= 0xfe0f)) continue;
     const subset = all.find((s) => s.ranges.some(([from, to]) => code >= from && code <= to));
     if (subset) names.add(subset.name);
     else missing.add(char);
   }
-  // フォントにない字は四角で描かれてしまうので、気づかれないまま公開しないよう、ここで止める
+  // フォントにない字は四角で描かれるので、気づかれないまま公開しないよう止める
   if (missing.size)
     throw new Error(`共有画像に使うフォント (Noto Sans JP) にない字が題名にあります: ${[...missing].join(' ')}`);
-  // satori は、同じ名前のフォントを複数渡すと最初の 1 つしか使わない。ファイルごとに違う名前を付け、
-  // その全部を font-family に並べる (ある字が先のフォントになければ、次のフォントで描かれる)
+  // satori は、同じ名前のフォントを複数渡すと最初の 1 つしか使わない。ファイルごとに違う名前を付けて、全部を font-family に並べる
   return Promise.all(
     [...names].map(async (name) => ({ name: `noto-${name}`, data: await loadFont(name), weight: 700 as const, style: 'normal' as const })),
   );
 }
 
-// 隅のアイコンの、画像の中での大きさ (px)
-const AVATAR_SIZE = 64;
-
-// アイコンは、描く大きさに先に縮めてから埋め込む。
-// 大きいまま埋め込むと、resvg が縮めるときに近くの画素しか見ないので、線がギザギザになる
 const phrases = loadDefaultJapaneseParser();
 
-// 題名を文節の切れ目でだけ折り返すため、文節の中の字どうしの間に、改行を禁じる符号 (WORD JOINER) を挟む。
-// 文節は BudouX (Google の、日本語を文節に区切る道具) で決める (PocoPota と同じ)。英語の単語の間などの空白では、これまでどおり折り返す
+// 文節の切れ目と空白でだけ折り返すよう、文節の中の字どうしの間に、改行を禁じる符号 (WORD JOINER) を挟む。
+// 文節は BudouX (Google の、日本語を文節に区切る道具) で決める (PocoPota と同じ)
 export function keepPhrases(title: string): string {
   return phrases
     .parse(title)
@@ -78,17 +70,16 @@ export function keepPhrases(title: string): string {
     .join('');
 }
 
+// 描く大きさに先に縮める。大きいまま埋め込むと、resvg が近くの画素しか見ずに縮めるので、線がギザギザになる
 const avatar = sharp('src/assets/avatar.jpg').resize(AVATAR_SIZE, AVATAR_SIZE, { kernel: 'lanczos3' }).png().toBuffer();
 
-type Node = { type: string; props: Record<string, unknown> };
-const el = (type: string, style: Record<string, unknown>, children?: unknown, props = {}): Node => ({
+const el = (type: string, style: Record<string, unknown>, children?: unknown, props = {}) => ({
   type,
   props: { style, children, ...props },
 });
 
-// PNG にする前の SVG (字は path として描かれる)。テストが、字が四角になっていないことを確かめるのに使う
+// 字は path として描かれる。テストが、字が四角になっていないことを確かめるのに使う
 export async function renderOgSvg(title: string): Promise<string> {
-  // 隅の `blog.sudy.me` に使う字も含めて、必要なフォントを集める
   const fonts = await fontsFor(`${title}blog.sudy.me`);
   const icon = `data:image/png;base64,${(await avatar).toString('base64')}`;
 
@@ -97,12 +88,11 @@ export async function renderOgSvg(title: string): Promise<string> {
     {
       width: '100%',
       height: '100%',
-      // satori の既定は content-box で、余白の分だけ箱が画像の外へはみ出す
+      // satori の既定は content-box で、余白の分だけ画像の外へはみ出す
       boxSizing: 'border-box',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      // 題名の上は 112px 空ける (画像の高さの 18%)
       padding: '112px 80px 64px',
       background: BACKGROUND,
       fontFamily: fonts.map((font) => font.name).join(', '),
@@ -118,7 +108,6 @@ export async function renderOgSvg(title: string): Promise<string> {
           letterSpacing: '-0.02em',
           color: TEXT,
           wordBreak: 'break-word',
-          // 4 行を超える分は省略記号にする
           lineClamp: 4,
         },
         keepPhrases(title),
@@ -137,14 +126,13 @@ export async function renderOgSvg(title: string): Promise<string> {
   });
 }
 
-// 共有画像を、どの題名と、どの作り方から作ったか。PNG の中の文字情報 (iTXt) として、画像に書き込んでおく。
-// 作り方 (design) は、このファイルとアイコンの画像の中身から計算した値。配置や色を変えると変わり、保存した画像は古い扱いになる
+// どの題名と、どの作り方から作ったか。PNG の文字情報 (iTXt) として画像に書き込む。
+// 作り方 (design) は、このファイルとアイコンの中身から計算した値。見た目を変えると変わり、保存した画像は古い扱いになる
 export type OgSource = { title: string; design: string };
 
 const SOURCE_KEY = 'og-source';
 const SOURCE_PREFIX = Buffer.from(`${SOURCE_KEY}\0\0\0\0\0`, 'latin1');
 
-// npm の各コマンドはリポジトリの直下で動く (FONT_DIR と同じ)
 const design: Promise<string> = Promise.all([fs.readFile('src/lib/og.ts'), fs.readFile('src/assets/avatar.jpg')]).then((files) => {
   const hash = createHash('sha256');
   for (const file of files) hash.update(file);
@@ -160,14 +148,13 @@ const chunk = (type: string, data: Buffer) => {
   return Buffer.concat([length, body, crc]);
 };
 
-// PNG の先頭の情報 (IHDR) の直後に書き込む。iTXt の中身は「鍵、区切りの 0、圧縮しない印 2 つ、言語と訳した鍵 (どちらも空)、UTF-8 の文字」
+// IHDR の直後に書き込む。iTXt の中身は「鍵、0、圧縮しない印 2 つ、言語と訳した鍵 (どちらも空)、UTF-8 の文字」
 export const withOgSource = (png: Buffer, source: OgSource) => {
   const ihdrEnd = 8 + 4 + 4 + png.readUInt32BE(8) + 4;
   const data = Buffer.concat([SOURCE_PREFIX, Buffer.from(JSON.stringify(source), 'utf8')]);
   return Buffer.concat([png.subarray(0, ihdrEnd), chunk('iTXt', data), png.subarray(ihdrEnd)]);
 };
 
-// 共有画像に書き込んだ情報を読む。書き込まれていなければ null
 export function readOgSource(png: Buffer): OgSource | null {
   for (let at = 8; at + 8 <= png.length; ) {
     const length = png.readUInt32BE(at);
@@ -182,20 +169,18 @@ export function readOgSource(png: Buffer): OgSource | null {
 }
 
 export async function renderOgImage(title: string): Promise<Buffer> {
-  // 字は SVG の中で形 (path) として描かれているので、フォントは要らない。
-  // 手元のフォントを読まないと、1 枚にかかる時間が 3.6 秒から 0.03 秒になる (出力は同じ)
+  // 字は path なのでフォントは要らない。手元のフォントを読まないと、1 枚 3.6 秒が 0.03 秒になる
   const png = new Resvg(await renderOgSvg(title), { fitTo: { mode: 'width', value: WIDTH }, font: { loadSystemFonts: false } })
     .render()
     .asPng();
   return withOgSource(png, { title, design: await design });
 }
 
-// 共有画像は、記事のフォルダに og.png として保存して、記事と一緒にコミットする。
-// サイトのビルドは作らず、保存したものを配るだけにする (フォントや画像の処理の道具が変わっても、公開した画像は変わらない)
+// 記事のフォルダに保存して、記事と一緒にコミットする。ビルドは作らず配るだけなので、道具が変わっても公開した画像は変わらない
 export const ogFile = (postDir: string) => path.join(postDir, 'og.png');
 
-// 保存した画像が、いまの題名といまの作り方から作ったものでなければ、その理由を返す。
-// 題名の前後の空白は比べない (公開した記事では Astro が取り除き、下書きでは残すので、そろえる)
+// いまの題名と作り方から作った画像でなければ、その理由を返す。
+// 前後の空白は比べない (公開した記事では Astro が取り除き、下書きでは残す)
 export async function ogMismatch(postDir: string, title: string): Promise<string | null> {
   title = title.trim();
   const file = ogFile(postDir);
@@ -211,7 +196,7 @@ export async function ogMismatch(postDir: string, title: string): Promise<string
   return null;
 }
 
-// 保存した画像がないか、題名が古ければ、作って保存する。作ったら true
+// 作ったら true
 export async function ensureOgImage(postDir: string, title: string): Promise<boolean> {
   if (!(await ogMismatch(postDir, title))) return false;
   await fs.writeFile(ogFile(postDir), await renderOgImage(title.trim()));

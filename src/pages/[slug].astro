@@ -4,38 +4,28 @@ import { render } from 'astro:content';
 import 'katex/dist/katex.min.css';
 import '../styles/prose.scss';
 import Layout from '../layouts/Layout.astro';
-import { localDate } from '../lib/date';
-import { displayDate, getPosts, isoDate, ogPath, type Post } from '../lib/posts';
+import { displayDate, isoDate } from '../lib/date';
+import { staticPaths, type Post } from '../lib/posts';
 
-export async function getStaticPaths() {
-  return (await getPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
-}
+export const getStaticPaths = staticPaths;
 
-interface Props {
-  post: Post;
-}
-
-const { post } = Astro.props;
+const { post } = Astro.props as { post: Post };
 const { Content, headings } = await render(post.entry);
-// X の投稿の引用がある記事でだけ、X のスクリプトを読み込む
-const hasTweet = post.entry.rendered?.html.includes('class="twitter-tweet"') ?? false;
-// 下書きには公開日がない (公開するときに `post:publish` が入れる)。公開したときに入る、今日の日付を出す
-const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
-// 脚注の見出し (id="footnote-label") は目次に出さない
+const hasTweet = post.entry.rendered?.html.includes('class="twitter-tweet"');
 const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 // 記号だけの見出し (e.g. `## ???`) は id が空になり、目次から飛べない
 const unnamed = toc.find((h) => !h.slug);
 if (unnamed) throw new Error(`${post.slug}: 見出し「${unnamed.text}」に id を付けられません。文字か数字を含めてください`);
-const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : ogPath(post.slug);
+const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : `/og/${post.slug}.png`;
 ---
 
 <Layout title={post.title} image={image} markdown={`/${post.slug}.md`}>
   <div class="article-layout">
-    <article class="article">
+    <article>
       <header class="article__header">
         <h1>{post.title}</h1>
         <p class="article__dates">
-          <time datetime={isoDate(date)}>{displayDate(date)}</time>
+          <time datetime={isoDate(post.date)}>{displayDate(post.date)}</time>
           {
             post.updated && (
               <span>
@@ -113,17 +103,11 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 <style lang="scss">
   @use '../styles/variables' as *;
 
-  // 本文を画面の中央に置く。目次は、この入れ物の右の外へはみ出させて置くので、本文の位置に影響しない (itsu.dev と同じ作り)
+  // 本文を中央に置き、目次はこの入れ物の右の外へはみ出させる (itsu.dev と同じ作り)
   .article-layout {
     position: relative;
     max-width: $content-width;
-    // 題名の上は、切り替えボタンの下から 84px 空ける (PocoPota の題名の位置と同じくらい)
     margin: 4rem auto 0;
-  }
-
-  .article {
-    // 長いコードや表が、本文を押し広げないようにする
-    min-width: 0;
   }
 
   .article__header {
@@ -186,6 +170,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   }
 
   .share__menu {
+    @include floating;
     position: absolute;
     bottom: calc(100% + 0.5rem);
     left: 0;
@@ -194,12 +179,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     flex-direction: column;
     min-width: 11rem;
     padding: 0.375rem;
-    border-radius: 0.5rem;
-    // 注釈の吹き出しと同じ作り (枠線も輪郭もなし、ぼかした影だけで浮かせる)
-    background: var(--color-raised);
-    box-shadow:
-      0 1px 6px rgb(15 20 29 / 10%),
-      0 10px 32px rgb(15 20 29 / 14%);
 
     &[hidden] {
       display: none;
@@ -219,11 +198,10 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 目次は、HTML の上では題名と本文の間にある (itsu.dev と同じ作り)。
-  // 広い画面では、本文の右の外に、本文と同じ高さの置き場を取る (中の目次が、この中で画面に貼り付く)。
-  // 狭い画面では、下の @media で、題名と本文の間にそのまま出す
+  // 目次は HTML の上では題名と本文の間にある。広い画面では、本文の右の外に本文と同じ高さの置き場を取り、
+  // 中の目次がこの中で画面に貼り付く。狭い画面では、題名と本文の間にそのまま出す
   .toc-rail {
-    // 幅は itsu.dev と同じ式: 本文の脇の余り (画面 - 本文) / 2 から、間隔と外側の余白 (どちらも $toc-gap) を引いた分。最小と最大の間で伸び縮みする
+    // 本文の脇の余りから、間隔と外側の余白を引いた幅 (itsu.dev と同じ式)
     --toc-width: clamp(
       #{$toc-min-width},
       calc((100vw - #{$content-width}) / 2 - #{$toc-gap * 2}),
@@ -239,7 +217,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     position: sticky;
     // 上端のぼかしの帯 (z-index: 20) より上に置き、目次がぼけないようにする
     z-index: 21;
-    // 最初は題名と同じ高さにあり、スクロールすると、ヘッダーのすぐ下まで上がって貼り付く
     top: $header-height + 0.5rem;
     max-height: calc(100vh - #{$header-height} - 2rem);
     overflow-y: auto;
@@ -247,7 +224,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     background: var(--color-surface);
     font-size: $text-small;
     line-height: 1.6;
-    // 開閉の動きは src/scripts/article.ts で付ける (CSS だけの方法は、Safari と Firefox が未対応)
 
     nav {
       padding: 0 1.25rem 1.375rem;
@@ -260,7 +236,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 「目次」の行。行のどこを押しても開閉する
   .toc__summary {
     display: flex;
     justify-content: space-between;
@@ -268,7 +243,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     padding: 0.875rem 1.25rem;
     border-radius: inherit;
     cursor: pointer;
-    // ブラウザ標準の三角の印を消し、右端に山形の印を置く
     list-style: none;
 
     &::-webkit-details-marker {
@@ -280,7 +254,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       outline-offset: -2px;
     }
 
-    // 開いているときは下向き、閉じているときは右向き
+    // 閉じているときは右向き
     svg {
       flex: none;
       width: 1.125rem;
@@ -313,13 +287,13 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   $toc-dot: 0.625rem;
   $toc-dot-sub: 0.375rem;
   $toc-item-padding: 0.3rem;
-  // 丸の中心の高さ = 項目の上の余白 + 1 行目の高さの半分 (0.8125rem x 1.6 / 2)
+  // 項目の上の余白 + 1 行目の高さの半分
   $toc-dot-center: $toc-item-padding + 0.65rem;
 
   .toc__item {
     position: relative;
 
-    // 縦の線。各項目が自分の高さの分だけ引き、つながって 1 本に見える
+    // 縦の線。各項目の分がつながって 1 本に見える。最初の丸から最後の丸まで
     &::before {
       content: '';
       position: absolute;
@@ -330,7 +304,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       background: var(--color-accent-dim);
     }
 
-    // 線は最初の丸から最後の丸まで
     &:first-child::before {
       top: $toc-dot-center;
     }
@@ -348,7 +321,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       font-weight: 700;
       text-decoration: none;
 
-      // 丸
       &::before {
         content: '';
         position: absolute;
@@ -376,7 +348,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 小さい見出し (h3) は、小さな丸と通常の太さ
   .toc__item--sub a {
     font-weight: 400;
 
@@ -387,7 +358,6 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     }
   }
 
-  // 本文と目次が並ばない幅では、目次を題名と本文の間に出す (画面には貼り付けない)
   @media (max-width: #{$toc-breakpoint - 0.0625rem}) {
     .toc-rail {
       position: static;

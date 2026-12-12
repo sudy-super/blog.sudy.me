@@ -1,6 +1,5 @@
 @use 'variables' as *;
 
-// 配色は青みの無彩色でそろえる。黄みや赤みは足さない
 :root {
   --color-bg: #fafbfd;
   // 囲みの面 (目次、折りたたみ、インラインのコード、表の見出し)
@@ -13,7 +12,7 @@
   // アイコンの髪と瞳の青
   --color-accent: #2862c8;
   --color-accent-dim: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
-  // コードブロックは明暗どちらの配色でも暗い地にする
+  // コードブロックは明暗どちらでも暗い地
   --color-code-bg: #1b2333;
   --color-code-text: #e1e6ef;
   color-scheme: light;
@@ -40,7 +39,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  // 目次のリンクで飛んだとき、見出しが固定したヘッダーの下に来るようにする
   scroll-padding-top: $header-height;
 }
 
@@ -93,8 +91,7 @@ button {
   cursor: pointer;
 }
 
-// 配色の切り替え (src/scripts/theme.ts)。既定の動き (古い画面と新しい画面を重ねて薄く入れ替える) を止め、
-// 古い画面はそのまま置いて、その上に新しい画面を円く広げる
+// 配色の切り替え (src/scripts/theme.ts)。既定の入れ替えを止め、古い画面の上に新しい画面を円く広げる
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -102,10 +99,5 @@ button {
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include visually-hidden;
 }

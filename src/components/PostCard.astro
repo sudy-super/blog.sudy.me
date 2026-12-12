@@ -1,15 +1,9 @@
 ---
 import { Image } from 'astro:assets';
-import { localDate } from '../lib/date';
-import { displayDate, isoDate, ogPath, type Post } from '../lib/posts';
+import { displayDate, isoDate } from '../lib/date';
+import type { Post } from '../lib/posts';
 
-interface Props {
-  post: Post;
-}
-
-const { post } = Astro.props;
-// 下書きには公開日がない。公開したときに入る、今日の日付を出す
-const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
+const { post } = Astro.props as { post: Post };
 ---
 
 <a class="post-card" href={`/${post.slug}/`}>
@@ -17,11 +11,11 @@ const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
     post.image ? (
       <Image class="post-card__image" src={post.image} alt="" width={800} />
     ) : (
-      <img class="post-card__image" src={ogPath(post.slug)} alt="" width="1200" height="630" loading="lazy" />
+      <img class="post-card__image" src={`/og/${post.slug}.png`} alt="" width="1200" height="630" loading="lazy" />
     )
   }
   <span class="post-card__meta">
-    <time datetime={isoDate(date)}>{displayDate(date)}</time>
+    <time datetime={isoDate(post.date)}>{displayDate(post.date)}</time>
   </span>
   <span class="post-card__title">{post.title}</span>
 </a>
@@ -38,12 +32,11 @@ const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
   .post-card__image {
     display: block;
     width: 100%;
-    // 自分で指定した画像の縦横比が違っても、共有画像と同じ形に中央を切り出す
     aspect-ratio: 1200 / 630;
     object-fit: cover;
     border-radius: 0.625rem;
     background: var(--color-surface);
-    // 白い画像が地と溶けないよう、ごく薄い輪郭を内側に引く
+    // 白い画像が地と溶けないよう、内側に薄い輪郭を引く
     outline: 1px solid var(--color-border);
     outline-offset: -1px;
   }
@@ -63,7 +56,6 @@ const date = post.date ?? new Date(`${localDate(new Date())}T00:00:00Z`);
     font-weight: 700;
     line-height: 1.55;
     letter-spacing: -0.01em;
-    // 長い題名は 3 行で切る
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

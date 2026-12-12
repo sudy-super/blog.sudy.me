@@ -10,10 +10,10 @@
     "build": "astro build --force",
     "preview": "astro preview",
     "check": "astro check",
-    "post:new": "node scripts/new-post.mjs",
-    "post:publish": "node scripts/publish-post.mjs",
-    "link-cards": "node scripts/link-cards.mjs",
-    "og": "node scripts/og.mjs",
+    "post:new": "node scripts/post.mjs new",
+    "post:publish": "node scripts/post.mjs publish",
+    "link-cards": "node scripts/post.mjs link-cards",
+    "og": "node scripts/post.mjs og",
     "test": "astro build --force && node --test tests/"
   },
   "dependencies": {

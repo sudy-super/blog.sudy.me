@@ -1,6 +1,6 @@
 # blog.sudy.me
 
-Astro で作った個人ブログです。Markdown を書いて push すると、Cloudflare がビルドして公開します。
+Astro で作った個人ブログです。Cloudflare Workers で配信しています。
 
 ## 記事を書く
 
@@ -21,11 +21,14 @@ npm run dev            # http://localhost:4321/ で下書きも表示される
 ~~~sh
 npm run post:publish my-post   # src/content/posts/my-post/ へ移り、リンクカードの情報と共有画像を作って保存する
 git add -A && git commit -m "記事を足す" && git push
+npm run deploy                 # ビルドして blog.sudy.me に公開する
 ~~~
+
+`npm run deploy` は、手元の Wrangler で公開します。最初に 1 回、`npx wrangler login` で Cloudflare にログインしておきます。
 
 `post:publish` は、公開日 (`date`) が空なら今日の日付を入れます。書いてあれば触りません。題名が空の下書きは公開できません。
 
-公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。題名を変えたときは、push の前に `npm run og` を実行して、共有画像を作り直します (開発サーバーで記事を開いていれば、その時点で作り直されています)。
+公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push し、`npm run deploy` します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。題名を変えたときは、push の前に `npm run og` を実行して、共有画像を作り直します (開発サーバーで記事を開いていれば、その時点で作り直されています)。
 
 ## 原稿の Markdown
 
@@ -80,7 +83,7 @@ git add -A && git commit -m "記事を足す" && git push
 ~~~sh
 npm run link-cards   # 公開した記事のリンクカードの情報を取得して保存する
 npm run og           # 共有画像のうち、ないものと古いものを作り直す (公開した記事と下書き)
-npm test             # ビルドして、テストを実行する
+npm test             # テストを実行する (中でビルドする)
 npm run check        # 型の検査
 ~~~
 

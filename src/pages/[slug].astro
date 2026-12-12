@@ -29,7 +29,7 @@ if (unnamed) throw new Error(`${post.slug}: 見出し「${unnamed.text}」に id
 const image = post.image ? (await getImage({ src: post.image, width: 1200, format: 'png' })).src : ogPath(post.slug);
 ---
 
-<Layout title={post.title} image={image}>
+<Layout title={post.title} image={image} markdown={`/${post.slug}.md`}>
   <div class="article-layout">
     <article class="article">
       <header class="article__header">

@@ -4,9 +4,11 @@ import '../styles/global.scss';
 interface Props {
   title?: string;
   image?: string;
+  // 記事のページだけ: 原稿の Markdown の URL (src/pages/[slug].md.ts)
+  markdown?: string;
 }
 
-const { title, image } = Astro.props;
+const { title, image, markdown } = Astro.props;
 const pageTitle = title ? `${title} | sudy` : 'blog | sudy';
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -35,6 +37,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="alternate" type="application/rss+xml" title="blog | sudy" href="/rss.xml" />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
     <meta property="og:title" content={title ?? 'blog | sudy'} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
     <meta property="og:url" content={url} />

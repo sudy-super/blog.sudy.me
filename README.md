@@ -27,6 +27,10 @@ git add -A && git commit -m "記事を足す" && git push
 
 公開した記事を直すときは、`src/content/posts/` の中のファイルを直接直して push します。直した日を残すなら `updated` を手で書きます。URL だけの行を足したときは、push の前に `npm run link-cards` を実行します。題名を変えたときは、push の前に `npm run og` を実行して、共有画像を作り直します (開発サーバーで記事を開いていれば、その時点で作り直されています)。
 
+## 原稿の Markdown
+
+記事の URL の末尾の `/` を `.md` に替えると、原稿の Markdown がそのまま返ります (e.g. `https://blog.sudy.me/my-post/` → `https://blog.sudy.me/my-post.md`)。先頭の記事の項目も含め、書いたままの中身です。画像の相対パス (`./図.png`) も書き換えません。下書きの原稿は、開発サーバーでだけ見られます。
+
 ## 記事の項目
 
 ファイルの先頭に書きます。ここにない項目を書くと、ビルドが失敗します。

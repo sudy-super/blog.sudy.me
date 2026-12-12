@@ -163,9 +163,12 @@
   }
 
   // Shiki は色を変数だけで出す (defaultColor: false)。コードブロックは明暗どちらでも暗い地なので、
-  // 常に暗い配色用の色を使う
-  .astro-code span {
+  // 常に暗い配色用の色を使う。Markdown のコードブロックには astro-code、GitHub の埋め込みには shiki のクラスが付く
+  :is(.astro-code, .shiki) span {
     color: var(--shiki-dark);
+    font-style: var(--shiki-dark-font-style);
+    font-weight: var(--shiki-dark-font-weight);
+    text-decoration: var(--shiki-dark-text-decoration);
   }
 
   // --- 表。全部のマスを、薄い 1px の線で囲む (itsu.dev、PocoPota、n4mlz、Zenn、GitHub と同じ組み方)
@@ -325,6 +328,72 @@
     iframe {
       color-scheme: light;
     }
+  }
+
+  // --- GitHub のファイルの埋め込み (src/lib/link-card.ts)。見出しとコードを、1 つの暗い枠にまとめる (Zenn と同じ形)
+  .github-embed {
+    margin: 1.5rem 0;
+    border-radius: 0.5rem;
+    background: var(--color-code-bg);
+    overflow: hidden;
+
+    pre {
+      margin: 0;
+      border-radius: 0;
+    }
+
+    // 行番号。元のファイルの行番号から始まる (pre の counter-reset)
+    .line::before {
+      counter-increment: line;
+      content: counter(line);
+      display: inline-block;
+      width: 2.5em;
+      margin-right: 1.25em;
+      text-align: right;
+      color: color-mix(in srgb, var(--color-code-text) 40%, transparent);
+      user-select: none;
+    }
+  }
+
+  .github-embed__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-code-text) 15%, transparent);
+    color: var(--color-code-text);
+    font-size: $text-small;
+    line-height: 1.5;
+
+    svg {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: currentColor;
+    }
+
+    > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    a {
+      overflow: hidden;
+      color: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .github-embed__lines {
+    color: color-mix(in srgb, var(--color-code-text) 65%, transparent);
   }
 
   // --- Adventar のカレンダーの埋め込み (高さは、Adventar の公式の窓口が返した値を height 属性に入れてある)

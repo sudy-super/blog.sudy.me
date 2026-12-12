@@ -64,15 +64,8 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
         <Content />
       </div>
       <footer class="article__footer">
-        <a class="article__action" href="/">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 10.5 12 4l8 6.5V20H4z"></path>
-            <path d="M10 20v-6h4v6"></path>
-          </svg>
-          sudy
-        </a>
         <div class="share">
-          <button type="button" class="article__action share__button" aria-expanded="false" aria-controls="share-menu">
+          <button type="button" class="share__button" aria-expanded="false" aria-controls="share-menu">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 15V3"></path>
               <path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path>
@@ -135,14 +128,12 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   }
 
   .article__footer {
-    display: flex;
-    gap: 2.5rem;
     margin-top: 3.5rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--color-border);
   }
 
-  .article__action {
+  .share__button {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;

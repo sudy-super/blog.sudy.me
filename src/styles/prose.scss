@@ -324,8 +324,11 @@
     }
 
     // 明るい配色と暗い配色の埋め込みを両方作ってあり、同じ場所に重ねて、ページの配色に合うほうだけを見せる
-    // (src/scripts/tweets.ts)。見えないほうも display: none にはしない。X のスクリプトは、画面の配置から外れた
-    // 埋め込みの高さを 0 にするので、切り替えた瞬間にページが縮み、ページの位置がずれる
+    // (src/scripts/tweets.ts)。見えないほうは、透明にして、マウスの操作も通さない。
+    // - display: none にはしない。X のスクリプトは、画面の配置から外れた埋め込みの高さを 0 にするので、
+    //   切り替えた瞬間にページが縮み、ページの位置がずれる
+    // - visibility: hidden も使えない。X のスクリプトが、埋め込みの枠に visibility: visible を直接書くので、
+    //   親を隠しても枠だけが見えてしまう。opacity は、子の指定では戻せない
     display: grid;
 
     > div {
@@ -334,7 +337,8 @@
 
     :root:not([data-theme='dark']) & .tweet-embed__dark,
     :root[data-theme='dark'] & .tweet-embed__light {
-      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
 
     // 埋め込みの中のページは、配色を light と宣言している (暗い見た目のときも)。

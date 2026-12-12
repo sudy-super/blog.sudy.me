@@ -86,6 +86,12 @@ test('目次は、折りたためる要素で、題名と本文の間に置く (
   assert.ok(!/\.toc(-rail)? \{[^}]*display: none/.test(page), '目次を消す指定がある');
 });
 
+test('表のマスの中の文は折り返す (狭い画面で、表がすぐ横に動かないように)', () => {
+  const css = read('src/styles/prose.scss');
+  const table = css.match(/\n  table \{[^}]*\}/)[0];
+  assert.ok(!/white-space: nowrap/.test(table), '表に、折り返さない指定がある');
+});
+
 test('.gitignore は、深い階層の同名のフォルダ (slug が tasks の記事など) を外さない', () => {
   for (const line of ['/dist', '/tasks', '/node_modules']) assert.ok(read('.gitignore').split('\n').includes(line), line);
 });

@@ -150,6 +150,12 @@
     overflow-x: auto;
     overflow-wrap: normal;
 
+    // 狭い画面では、文字を 1 段小さくし、左右の余白を詰めて、1 行に入る字数を増やす (Zenn と同じ考え方)
+    @media (max-width: 37.5rem) {
+      padding-inline: 0.875rem;
+      font-size: $text-code-narrow;
+    }
+
     // コードブロックの大きさは pre で決める。中の code で、比をもう一度掛けない (掛けると 12.25px になる)
     code {
       font-size: inherit;
@@ -169,9 +175,9 @@
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
-    // 表の中では語の途中で折り返さず、収まらない分は枠の中で横に動かす
+    // マスの中の文は、本文と同じく折り返して、表を本文の幅に収める (itsu.dev、PocoPota、Zenn と同じ)。
+    // 英数字の語は、語の途中では折り返さない。語だけで収まらない表は、表の中で横に動く
     overflow-wrap: normal;
-    white-space: nowrap;
   }
 
   // 余白は itsu.dev と同じ (上下 8px、左右 16px)。行間は本文のまま
@@ -179,6 +185,11 @@
   td {
     padding: 0.5rem 1rem;
     border: 1px solid var(--color-border);
+
+    // 狭い画面では、左右の余白を詰めて、字が入る幅を広げる (Zenn がコードブロックでしているのと同じ考え方)
+    @media (max-width: 37.5rem) {
+      padding-inline: 0.625rem;
+    }
   }
 
   // 見出しの行は、色も大きさも中身の行と同じにし、太字だけで区別する
@@ -204,6 +215,11 @@
   // 段落の幅を上限にして、収まらない分は式の中で横に動かす (短い式は、これまでどおり文の中に並ぶ)。
   // 表のマスの中の式は除く。表の列は中身に合わせて広がり、はみ出す分は表ごと横に動くので、抑える必要がない。
   // 抑えると、列の幅が「下の負の余白を引いたあとの式の幅」で決まり、余白の分だけ式の右端が切れる
+  // 表のマスの中の式は、途中で折り返さない (マスの中の文は折り返すので、式だけ止める)
+  :is(th, td) .katex {
+    white-space: nowrap;
+  }
+
   :not(.katex-display) > .katex:not(:is(th, td) *) {
     display: inline-block;
     max-width: 100%;

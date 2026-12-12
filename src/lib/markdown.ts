@@ -46,7 +46,21 @@ declare module 'mdast' {
   interface ParagraphData {
     hProperties?: { className: string[] };
   }
+  interface ImageData {
+    hProperties?: { width: number };
+  }
 }
+
+// 説明文の末尾の |数字 を画像の幅にする (Obsidian と同じ書き方: ![説明|300](./図.png))。
+// Astro は img の width を画像の処理に渡し、その幅と 2 倍 (高解像度の画面向け) の画像を作る (astro.config.mjs の image.layout)
+export const imageWidthPlugin = defineMdastPlugin({
+  name: 'image-width',
+  image(node) {
+    const match = node.alt?.match(/^(.*)\|(\d+)$/);
+    if (!match) return;
+    return { ...node, alt: match[1], data: { ...node.data, hProperties: { width: Number(match[2]) } } };
+  },
+});
 
 // 表の直前の、斜体だけの段落を、表の説明文にする (論文の慣習どおり、表の説明文は表の上)。
 // breaksPlugin のあとに通す (先に通すと、説明文の中の改行が改行にならない)

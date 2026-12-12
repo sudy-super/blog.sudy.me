@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { markdownToHtml } from 'satteri';
-import { breaksPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
+import { breaksPlugin, imageWidthPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
 
 // astro.config.mjs と同じ順
 const render = async (md) =>
-  (await markdownToHtml(md, { features: { gfm: true, math: true }, mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin] })).html;
+  (await markdownToHtml(md, { features: { gfm: true, math: true }, mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin] }))
+    .html;
 
 const TABLE = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
 
@@ -36,3 +37,17 @@ test('表の直前でない斜体や、斜体のほかに文字がある段落�
   for (const md of [`${TABLE}\n*表のあと*\n`, `*斜体*\n\n間の本文。\n\n${TABLE}`, `*注:* この表は見本です。\n\n${TABLE}`, '*末尾の斜体*\n'])
     assert.ok(!(await render(md)).includes('table-caption'), md);
 });
+
+test('説明文の末尾の |数字 は画像の幅になり、説明文からは消える (Obsidian と同じ書き方)', async () => {
+  assert.match(await render('![構造の図|300](./a.png)\n'), /<img src="\.\/a\.png" alt="構造の図" width="300">/);
+  assert.match(await render('![|300](./a.png)\n'), /<img src="\.\/a\.png" alt="" width="300">/);
+  // 画像の説明文 (次の行の斜体) とも組み合わせられる
+  assert.match(await render('![|300](./a.png)\n*説明文*\n'), /<img src="\.\/a\.png" alt="" width="300"><br\s*\/?>\s*<em>説明文<\/em>/);
+});
+
+test('末尾が数字でない | は、説明文のまま残る', async () => {
+  for (const alt of ['A|B', '幅|300px', '|', 'A | 300'])
+    assert.match(await render(`![${alt}](./a.png)\n`), new RegExp(`alt="${alt.replace(/[|]/g, '\\|')}"`), alt);
+  assert.ok(!(await render('![A|B](./a.png)\n')).includes('width='));
+});
+

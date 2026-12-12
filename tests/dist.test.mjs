@@ -17,7 +17,8 @@ before(async () => {
   fs.writeFileSync(`${DRAFT}/index.md`, '---\ntitle: "下書き"\n---\n\n![図](./zz-draft-image.jpg)\n');
   // 公開記事は、ひな形に題名だけを書いて公開したもの (空の項目が残っていてもビルドが通ることを確かめる)
   const file = await createDraft('zz-test-post', 'drafts');
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('title: ""', 'title: "公開した記事"') + '\n本文\n');
+  fs.copyFileSync('src/assets/avatar.jpg', 'drafts/zz-test-post/zz-post-image.jpg');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('title: ""', 'title: "公開した記事"') + '\n本文\n\n![幅を指定した画像|200](./zz-post-image.jpg)\n');
   await publishDraft('zz-test-post', 'drafts', 'src/content/posts', new Date(2026, 11, 12));
   execFileSync('node', ['scripts/post.mjs', 'og']);
   execFileSync('npx', ['astro', 'build', '--force'], { stdio: 'ignore' });
@@ -49,3 +50,12 @@ test('どのページにも、左上に記事の一覧へ戻るリンク (すず
 test('トップページの title は blog | sudy', () => {
   assert.match(read('dist/index.html'), /<title>blog \| sudy<\/title>/);
 });
+
+test('幅を指定した画像は、その幅で表示され、その幅と 2 倍 (高解像度の画面向け) の画像が配られる', () => {
+  const img = read('dist/zz-test-post/index.html').match(/<img [^>]*alt="幅を指定した画像"[^>]*>/)?.[0];
+  assert.ok(img, '画像がない');
+  assert.match(img, / width="200"/);
+  const widths = [...img.matchAll(/ (\d+)w[,"]/g)].map((m) => Number(m[1]));
+  assert.deepEqual(widths, [200, 400]);
+});
+

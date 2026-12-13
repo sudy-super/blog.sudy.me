@@ -62,6 +62,15 @@ export const imageWidthPlugin = defineMdastPlugin({
   },
 });
 
+// 箇条書きの中の見出しは、ふつうの文字に戻す。字下げした - だけの行 (書きかけの空の子の項目) は、
+// Markdown の決まりでは直前の行を見出しにする下線として読まれ、項目が大きい見出しに化ける
+export const listHeadingPlugin = defineMdastPlugin({
+  name: 'list-heading',
+  heading(node, ctx) {
+    if (ctx.parent(node)?.type === 'listItem') return { type: 'paragraph', children: node.children };
+  },
+});
+
 // 表の直前の、斜体だけの段落を、表の説明文にする (論文の慣習どおり、表の説明文は表の上)。
 // breaksPlugin のあとに通す (先に通すと、説明文の中の改行が改行にならない)
 export const tableCaptionPlugin = defineMdastPlugin({

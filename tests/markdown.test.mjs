@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { markdownToHtml } from 'satteri';
-import { breaksPlugin, imageWidthPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
+import { breaksPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
 
 // astro.config.mjs と同じ順
 const render = async (md) =>
-  (await markdownToHtml(md, { features: { gfm: true, math: true }, mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin] }))
-    .html;
+  (
+    await markdownToHtml(md, {
+      features: { gfm: true, math: true },
+      mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin, listHeadingPlugin],
+    })
+  ).html;
 
 const TABLE = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
 
@@ -49,5 +53,18 @@ test('末尾が数字でない | は、説明文のまま残る', async () => {
   for (const alt of ['A|B', '幅|300px', '|', 'A | 300'])
     assert.match(await render(`![${alt}](./a.png)\n`), new RegExp(`alt="${alt.replace(/[|]/g, '\\|')}"`), alt);
   assert.ok(!(await render('![A|B](./a.png)\n')).includes('width='));
+});
+
+// 字下げした - だけの行 (書きかけの空の子の項目) は、Markdown の決まりでは、直前の行を見出しにする下線として読まれる
+test('箇条書きの中の見出しは、ふつうの項目の文字に戻す (書きかけの空の項目で、項目が大きい見出しにならない)', async () => {
+  const html = await render('- 講義\n  -\n- **演習**\n');
+  assert.ok(!/<h\d/.test(html), html);
+  assert.match(html, /<li>\s*(<p>)?講義(<\/p>)?\s*<\/li>/);
+  assert.match(html, /<li><strong>演習<\/strong><\/li>/);
+});
+
+test('箇条書きの外の見出しは、そのまま (下線の書き方も、## の書き方も)', async () => {
+  assert.match(await render('本文の見出し\n---\n'), /<h2>本文の見出し<\/h2>/);
+  assert.match(await render('## 見出し\n'), /<h2>見出し<\/h2>/);
 });
 

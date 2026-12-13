@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { markdownToHtml } from 'satteri';
-import { breaksPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+import { breaksPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
 
 // astro.config.mjs と同じ順
 const render = async (md) =>
@@ -66,5 +71,40 @@ test('箇条書きの中の見出しは、ふつうの項目の文字に戻す (
 test('箇条書きの外の見出しは、そのまま (下線の書き方も、## の書き方も)', async () => {
   assert.match(await render('本文の見出し\n---\n'), /<h2>本文の見出し<\/h2>/);
   assert.match(await render('## 見出し\n'), /<h2>見出し<\/h2>/);
+});
+
+// 横に並べる画像は、縦横の比を読むので、一時的なフォルダに本物の画像を置く
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'image-row-'));
+const fileURL = pathToFileURL(path.join(dir, 'index.md'));
+for (const [name, width, height] of [['wide.png', 400, 300], ['tall.png', 300, 400], ['square.png', 200, 200]])
+  await sharp({ create: { width, height, channels: 3, background: '#888' } }).png().toFile(path.join(dir, name));
+const renderRow = async (md) =>
+  (await markdownToHtml(md, { fileURL, mdastPlugins: [breaksPlugin, imageWidthPlugin, imageRowPlugin] })).html;
+
+test('同じ行に書いた画像は、縦横の比に合わせた幅で横に並ぶ', async () => {
+  const html = await renderRow('![](./wide.png) ![](./tall.png)\n');
+  assert.match(html, /^<div class="image-row">/);
+  assert.match(html, /<figure style="flex: 1\.3333"><img src="\.\/wide\.png" alt=""><\/figure>/);
+  assert.match(html, /<figure style="flex: 0\.75"><img src="\.\/tall\.png" alt=""><\/figure>/);
+  assert.ok(!html.includes('<p>'));
+});
+
+test('次の行に斜体を同じ数だけ並べると、画像ごとの説明文になる (中の装飾も残る)', async () => {
+  const html = await renderRow('![](./wide.png) ![](./tall.png) ![](./square.png)\n*説明 A* *説明 **太字** B* *説明 C*\n');
+  assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['説明 A', '説明 <strong>太字</strong> B', '説明 C']);
+  assert.equal(html.match(/<figure /g).length, 3);
+});
+
+test('説明文の数が画像の数と違うと止まる', async () => {
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png)\n*説明 A*\n'), /説明文が 1 つ/);
+});
+
+test('別の行に書いた画像、1 枚だけの画像、文字が混ざった行は、横に並べない', async () => {
+  for (const md of ['![](./wide.png)\n![](./tall.png)\n', '![](./wide.png)\n*説明*\n', '![](./wide.png) と ![](./tall.png)\n'])
+    assert.ok(!(await renderRow(md)).includes('image-row'), md);
+});
+
+test('幅を指定した画像は、横に並べても幅の指定が残る', async () => {
+  assert.match(await renderRow('![|150](./wide.png) ![](./tall.png)\n'), /<img src="\.\/wide\.png" alt="" width="150">/);
 });
 

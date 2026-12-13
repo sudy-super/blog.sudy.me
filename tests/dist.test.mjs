@@ -18,7 +18,8 @@ before(async () => {
   // 公開記事は、ひな形に題名だけを書いて公開したもの (空の項目が残っていてもビルドが通ることを確かめる)
   const file = await createDraft('zz-test-post', 'drafts');
   fs.copyFileSync('src/assets/avatar.jpg', 'drafts/zz-test-post/zz-post-image.jpg');
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('title: ""', 'title: "公開した記事"') + '\n本文[^1]と、同じ注釈をもう一度[^1]。\n\n![幅を指定した画像|200](./zz-post-image.jpg)\n\n[^1]: 注釈\n');
+  fs.copyFileSync('src/assets/avatar.jpg', 'drafts/zz-test-post/zz-post-image-2.jpg');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('title: ""', 'title: "公開した記事"') + '\n本文[^1]と、同じ注釈をもう一度[^1]。\n\n![幅を指定した画像|200](./zz-post-image.jpg)\n\n![](./zz-post-image.jpg) ![](./zz-post-image-2.jpg)\n*横並びの説明文 A* *横並びの説明文 B*\n\n[^1]: 注釈\n');
   await publishDraft('zz-test-post', 'drafts', 'src/content/posts', new Date(2026, 11, 12));
   execFileSync('node', ['scripts/post.mjs', 'og']);
   execFileSync('npx', ['astro', 'build', '--force'], { stdio: 'ignore' });
@@ -62,5 +63,12 @@ test('幅を指定した画像は、その幅で表示され、その幅と 2 �
 test('注釈から本文へ戻るリンクの矢印は、絵文字ではなく文字として描かせる (↩ の後ろに U+FE0E)', () => {
   const backrefs = [...read('dist/zz-test-post/index.html').matchAll(/<a [^>]*data-footnote-backref[^>]*>(.*?)<\/a>/g)].map((m) => m[1]);
   assert.deepEqual(backrefs, ['\u21A9\uFE0E', '\u21A9\uFE0E<sup>2</sup>']);
+});
+
+test('同じ行に書いた画像は、公開用のビルドでも横に並び、画像ごとの説明文と、画面に合う大きさの画像が付く', () => {
+  const row = read('dist/zz-test-post/index.html').match(/<div class="image-row">(.*?)<\/div>/s)?.[1];
+  assert.ok(row, '横並びがない');
+  const figures = [...row.matchAll(/<figure style="flex: 1">\s*<img [^>]*srcset="[^"]+"[^>]*>\s*<figcaption>(.*?)<\/figcaption>/gs)].map((m) => m[1]);
+  assert.deepEqual(figures, ['横並びの説明文 A', '横並びの説明文 B']);
 });
 

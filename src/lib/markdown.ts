@@ -1,6 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import katex from 'katex';
 import { defineMdastPlugin, type MdastVisitorFn } from 'satteri';
-import type { Delete, Emphasis, Link, Paragraph, PhrasingContent, Strong } from 'mdast';
+import sharp from 'sharp';
+import type { Delete, Emphasis, Image, Link, Paragraph, PhrasingContent, Strong } from 'mdast';
 
 const renderMath = (displayMode: boolean) => (node: { value: string }) => ({
   raw: katex.renderToString(node.value, {
@@ -81,6 +83,36 @@ export const tableCaptionPlugin = defineMdastPlugin({
     const index = ctx.indexOf(node);
     if (index === undefined || ctx.parent(node)!.children[index + 1]?.type !== 'table') return;
     return { type: 'paragraph', data: { hProperties: { className: ['table-caption'] } }, children: only.children };
+  },
+});
+
+// 同じ行に空白で区切って書いた画像 (2 枚以上) を、高さをそろえて横に並べる。
+// 各 figure の flex を縦横の比 (幅 / 高さ) にすると、幅が縦横の比に比例して配られ、高さがそろう。
+// 次の行に斜体を同じ数だけ並べると、画像ごとの説明文になる (![](./a.png) ![](./b.png) の次の行に *A* *B*)
+const blank = (node: PhrasingContent) => node.type === 'text' && !node.value.trim();
+const only = <T extends PhrasingContent['type']>(nodes: PhrasingContent[], type: T) =>
+  nodes.filter((n) => !blank(n)).every((n) => n.type === type) ? (nodes.filter((n) => n.type === type) as Extract<PhrasingContent, { type: T }>[]) : null;
+
+export const imageRowPlugin = defineMdastPlugin({
+  name: 'image-row',
+  async paragraph(node, ctx) {
+    const lineBreak = node.children.findIndex((n) => n.type === 'break');
+    const [first, rest] = lineBreak < 0 ? [node.children, []] : [node.children.slice(0, lineBreak), node.children.slice(lineBreak + 1)];
+    const images = only(first, 'image') as Image[] | null;
+    if (!images || images.length < 2) return;
+    const captions = rest.length ? only(rest, 'emphasis') : [];
+    if (!captions) return;
+    if (captions.length && captions.length !== images.length)
+      throw new Error(`横に並べた画像が ${images.length} 枚あるのに、説明文が ${captions.length} つです: ${images.map((i) => i.url).join(' ')}`);
+
+    const figures = await Promise.all(
+      images.map(async (image, i) => {
+        const { width, height } = await sharp(fileURLToPath(new URL(image.url, ctx.fileURL))).metadata();
+        const caption = captions[i] ? [{ type: 'figcaption', children: captions[i].children, data: { hName: 'figcaption' } }] : [];
+        return { type: 'figure', children: [image, ...caption], data: { hName: 'figure', hProperties: { style: `flex: ${Number((width! / height!).toFixed(4))}` } } };
+      }),
+    );
+    ctx.replaceNode(node, { type: 'imageRow', children: figures, data: { hName: 'div', hProperties: { className: ['image-row'] } } });
   },
 });
 

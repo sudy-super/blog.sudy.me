@@ -1,5 +1,5 @@
 ---
-title: "【Morphological Inflection】国際人工知能オリンピックのサンプル問題を解いてみた！"
+title: "[Morphological Inflection] 国際人工知能オリンピックのサンプル問題を解いてみた！"
 date: 2024-04-18
 updated: 2024-04-21
 ---

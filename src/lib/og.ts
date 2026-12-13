@@ -14,7 +14,7 @@ const HEIGHT = 630;
 const BACKGROUND = '#fafbfd';
 const TEXT = '#172238';
 const MUTED = '#5b6880';
-const AVATAR_SIZE = 48;
+const AVATAR_SIZE = 64;
 const SITE = 'blog.sudy.me';
 
 // パスはリポジトリの直下から (import.meta.url は、ビルド後は dist の中を指す)
@@ -104,9 +104,9 @@ export async function renderOgSvg(title: string): Promise<string> {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      // 下の余白は、題名の上の見た目の余白 (指定の 96px に行の高さの分 20px が足される) とそろえる。
-      // X のリンクカードは、スマートフォンでは下から約 108px に題名の帯を重ねるので、それより上になる
-      padding: '96px 96px 116px',
+      // X のリンクカードは、画像の左下に題名の帯を重ねる。帯の上端は、実際の表示で下から 73px (パソコン) から
+      // 94px (スマートフォンのタイムライン)。隅の表記は、いちばん高い帯のすぐ上に置く
+      padding: '96px 96px 104px',
       background: BACKGROUND,
       fontFamily: [...new Set(fonts.map((font) => font.name))].join(', '),
     },
@@ -125,9 +125,9 @@ export async function renderOgSvg(title: string): Promise<string> {
         },
         keepPhrases(title),
       ),
-      el('div', { display: 'flex', alignItems: 'center', gap: 18 }, [
+      el('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
         el('img', { borderRadius: '50%' }, undefined, { src: icon, width: AVATAR_SIZE, height: AVATAR_SIZE }),
-        el('div', { fontSize: 26, fontWeight: 500, letterSpacing: '0.12em', color: MUTED }, SITE),
+        el('div', { fontSize: 30, fontWeight: 500, letterSpacing: '0.12em', color: MUTED }, SITE),
       ]),
     ],
   );

@@ -104,8 +104,9 @@ export async function renderOgSvg(title: string): Promise<string> {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      // 下の 128px (画像の高さの約 20%) は空ける。X のリンクカードは、スマートフォンでは下から約 108px に題名の帯を重ねる
-      padding: '96px 96px 128px',
+      // 下の余白は、題名の上の見た目の余白 (指定の 96px に行の高さの分 20px が足される) とそろえる。
+      // X のリンクカードは、スマートフォンでは下から約 108px に題名の帯を重ねるので、それより上になる
+      padding: '96px 96px 116px',
       background: BACKGROUND,
       fontFamily: [...new Set(fonts.map((font) => font.name))].join(', '),
     },

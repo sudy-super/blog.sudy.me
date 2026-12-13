@@ -108,3 +108,18 @@ test('幅を指定した画像は、横に並べても幅の指定が残る', as
   assert.match(await renderRow('![|150](./wide.png) ![](./tall.png)\n'), /<img src="\.\/wide\.png" alt="" width="150">/);
 });
 
+test('横並びの行の前後に、空行なしで続けて書いた行があっても、横並びの行だけを並べる', async () => {
+  const html = await renderRow('前の文\n![](./wide.png) ![](./tall.png)\n*説明 A* *説明 B*\n![|150](./square.png)\n![](./square.png)\n');
+  // 前の文、横並び、続く 2 枚の画像の順に並ぶ
+  assert.match(html, /^<p>前の文<\/p>\s*<div class="image-row">/);
+  assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['説明 A', '説明 B']);
+  const after = html.slice(html.indexOf('</div>'));
+  assert.match(after, /<p><img src="\.\/square\.png" alt="" width="150"><br>\s*<img src="\.\/square\.png" alt=""><\/p>/);
+});
+
+test('同じ段落に横並びの行が 2 つあれば、それぞれ横に並べる', async () => {
+  const html = await renderRow('![](./wide.png) ![](./tall.png)\n![](./square.png) ![](./wide.png)\n*説明 C* *説明 D*\n');
+  assert.equal(html.match(/class="image-row"/g).length, 2);
+  assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['説明 C', '説明 D']);
+});
+

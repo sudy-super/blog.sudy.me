@@ -88,31 +88,53 @@ export const tableCaptionPlugin = defineMdastPlugin({
 
 // 同じ行に空白で区切って書いた画像 (2 枚以上) を、高さをそろえて横に並べる。
 // 各 figure の flex を縦横の比 (幅 / 高さ) にすると、幅が縦横の比に比例して配られ、高さがそろう。
-// 次の行に斜体を同じ数だけ並べると、画像ごとの説明文になる (![](./a.png) ![](./b.png) の次の行に *A* *B*)
+// 次の行に斜体を同じ数だけ並べると、画像ごとの説明文になる (![](./a.png) ![](./b.png) の次の行に *A* *B*)。
+// 段落は行ごとに読む。空行なしで続けて書いた前後の行 (文や 1 枚の画像) は、ふつうの段落として残す
 const blank = (node: PhrasingContent) => node.type === 'text' && !node.value.trim();
-const only = <T extends PhrasingContent['type']>(nodes: PhrasingContent[], type: T) =>
-  nodes.filter((n) => !blank(n)).every((n) => n.type === type) ? (nodes.filter((n) => n.type === type) as Extract<PhrasingContent, { type: T }>[]) : null;
+const only = <T extends PhrasingContent['type']>(line: PhrasingContent[], type: T) => {
+  const nodes = line.filter((n) => !blank(n));
+  return nodes.length && nodes.every((n) => n.type === type) ? (nodes as Extract<PhrasingContent, { type: T }>[]) : null;
+};
 
 export const imageRowPlugin = defineMdastPlugin({
   name: 'image-row',
   async paragraph(node, ctx) {
-    const lineBreak = node.children.findIndex((n) => n.type === 'break');
-    const [first, rest] = lineBreak < 0 ? [node.children, []] : [node.children.slice(0, lineBreak), node.children.slice(lineBreak + 1)];
-    const images = only(first, 'image') as Image[] | null;
-    if (!images || images.length < 2) return;
-    const captions = rest.length ? only(rest, 'emphasis') : [];
-    if (!captions) return;
-    if (captions.length && captions.length !== images.length)
-      throw new Error(`横に並べた画像が ${images.length} 枚あるのに、説明文が ${captions.length} つです: ${images.map((i) => i.url).join(' ')}`);
+    const lines: PhrasingContent[][] = [[]];
+    for (const child of node.children) child.type === 'break' ? lines.push([]) : lines.at(-1)!.push(child);
+    if (!lines.some((line) => (only(line, 'image')?.length ?? 0) >= 2)) return;
 
-    const figures = await Promise.all(
-      images.map(async (image, i) => {
-        const { width, height } = await sharp(fileURLToPath(new URL(image.url, ctx.fileURL))).metadata();
-        const caption = captions[i] ? [{ type: 'figcaption', children: captions[i].children, data: { hName: 'figcaption' } }] : [];
-        return { type: 'figure', children: [image, ...caption], data: { hName: 'figure', hProperties: { style: `flex: ${Number((width! / height!).toFixed(4))}` } } };
-      }),
-    );
-    ctx.replaceNode(node, { type: 'imageRow', children: figures, data: { hName: 'div', hProperties: { className: ['image-row'] } } });
+    const row = async (images: Image[], captions: Emphasis[]) => {
+      if (captions.length && captions.length !== images.length)
+        throw new Error(`横に並べた画像が ${images.length} 枚あるのに、説明文が ${captions.length} つです: ${images.map((i) => i.url).join(' ')}`);
+      const figures = await Promise.all(
+        images.map(async (image, i) => {
+          const { width, height } = await sharp(fileURLToPath(new URL(image.url, ctx.fileURL))).metadata();
+          const caption = captions[i] ? [{ type: 'figcaption', children: captions[i].children, data: { hName: 'figcaption' } }] : [];
+          return { type: 'figure', children: [image, ...caption], data: { hName: 'figure', hProperties: { style: `flex: ${Number((width! / height!).toFixed(4))}` } } };
+        }),
+      );
+      return { type: 'imageRow', children: figures, data: { hName: 'div', hProperties: { className: ['image-row'] } } };
+    };
+
+    // 横並びの行 (と、その次の説明文の行) 以外は、改行でつなぎ直して、ふつうの段落にする
+    const blocks: Parameters<typeof ctx.replaceNode>[1][] = [];
+    let text: PhrasingContent[][] = [];
+    const flush = () => {
+      if (text.length) blocks.push({ type: 'paragraph', children: text.flatMap((line, i) => (i ? [{ type: 'break' }, ...line] : line)) as PhrasingContent[] });
+      text = [];
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const images = only(lines[i], 'image') as Image[] | null;
+      if (!images || images.length < 2) {
+        text.push(lines[i]);
+        continue;
+      }
+      const captions = (lines[i + 1] && only(lines[i + 1], 'emphasis')) as Emphasis[] | null;
+      if (captions) i++;
+      flush();
+      blocks.push(await row(images, captions ?? []));
+    }
+    flush();
+    ctx.replaceNode(node, blocks.flat());
   },
 });
-

@@ -19,7 +19,14 @@ export default defineConfig({
     processor: satteri({
       features: {
         math: true,
-        gfm: { footnotes: { label: '注釈', backLabel: '本文の {reference} へ戻る' } },
+        gfm: {
+          footnotes: {
+            label: '注釈',
+            // ↩ は端末によって絵文字で描かれる。U+FE0E を付けて文字の形を指定する (Zenn、pandoc と同じ)
+            backContent: '\u21A9\uFE0E',
+            backLabel: '本文の {reference} へ戻る',
+          },
+        },
       },
       // linkCardPlugin は、改行の処理より前に URL だけの段落を見分ける
       mdastPlugins: [linkCardPlugin, mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin],

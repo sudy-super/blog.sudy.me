@@ -104,9 +104,9 @@ export async function renderOgSvg(title: string): Promise<string> {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      // X のリンクカードは、画像の左下に題名の帯を重ねる。帯の上端は、実際の表示で下から 73px (パソコン) から
-      // 94px (スマートフォンのタイムライン)。隅の表記は、いちばん高い帯のすぐ上に置く
-      padding: '96px 96px 104px',
+      // 下の余白は PocoPota と同じ 88px。X のリンクカードの題名の帯 (下から 73〜94px) に対して、
+      // 記事を開いたときは帯のすぐ上に来る (スマートフォンのタイムラインでは少しかぶる)
+      padding: '96px 96px 88px',
       background: BACKGROUND,
       fontFamily: [...new Set(fonts.map((font) => font.name))].join(', '),
     },

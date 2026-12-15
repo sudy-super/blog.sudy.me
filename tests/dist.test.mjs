@@ -72,3 +72,13 @@ test('同じ行に書いた画像は、公開用のビルドでも横に並び�
   assert.deepEqual(figures, ['横並びの説明文 A', '横並びの説明文 B']);
 });
 
+// Cloudflare は拡張子から種類を付けるが、.md には文字コードを付けない (text/markdown だけ)。
+// 文字コードがないと、ブラウザが日本語の原稿を Shift_JIS などと取り違えて文字化けする
+test('公開した記事の原稿 (/<slug>.md) には、文字コード付きの種類を返す (_headers)', () => {
+  const headers = read('dist/_headers');
+  assert.ok(headers.includes('/zz-test-post.md\n  ! Content-Type\n  Content-Type: text/markdown; charset=utf-8\n'), headers);
+  // 存在しない .md の 404 のページまで Markdown と名乗らないよう、記事ごとの URL だけに付ける (/*.md は使わない)
+  assert.ok(!/^\/\*\.md/m.test(headers), headers);
+  assert.ok(!headers.includes('zz-test-draft'), headers);
+});
+

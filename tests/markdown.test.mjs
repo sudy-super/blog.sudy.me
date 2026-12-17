@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { breaksPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
+import { breaksPlugin, emojiPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
 
 // astro.config.mjs と同じ順
 const render = async (md) =>
@@ -121,5 +121,29 @@ test('同じ段落に横並びの行が 2 つあれば、それぞれ横に並�
   const html = await renderRow('![](./wide.png) ![](./tall.png)\n![](./square.png) ![](./wide.png)\n*説明 C* *説明 D*\n');
   assert.equal(html.match(/class="image-row"/g).length, 2);
   assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['説明 C', '説明 D']);
+});
+
+const renderEmoji = async (md) => (await markdownToHtml(md, { mdastPlugins: [emojiPlugin] })).html;
+
+test(':名前: は、GitHub と同じ名前の一覧で絵文字になる (本文、斜体、リンクの中)', async () => {
+  assert.equal((await renderEmoji('すごい :index_pointing_at_the_viewer: :tada:\n')).trim(), '<p>すごい 🫵 🎉</p>');
+  assert.match(await renderEmoji('*:+1:* [:smile:](https://example.com/)\n'), /<em>👍<\/em> <a href="https:\/\/example\.com\/">😄<\/a>/);
+});
+
+test('一覧にない名前や、名前ではない : の並び (時刻など) は、そのまま', async () => {
+  // :b: (🅱️) や :100: (💯) のように一覧にある名前でも、前後が英数字なら単語の途中なので変えない
+  assert.equal((await renderEmoji(':not_an_emoji: 12:30:45 a:b:c 1:100:2\n')).trim(), '<p>:not_an_emoji: 12:30:45 a:b:c 1:100:2</p>');
+  assert.equal((await renderEmoji('前後が空白や日本語なら :b: と:100:は変わる\n')).trim(), '<p>前後が空白や日本語なら 🅱️ と💯は変わる</p>');
+});
+
+test('コードの中の :名前: は、絵文字にしない', async () => {
+  const html = await renderEmoji('`:tada:`\n\n```\n:tada:\n```\n');
+  assert.equal(html.match(/:tada:/g).length, 2);
+  assert.ok(!html.includes('🎉'));
+});
+
+test('横に並べた画像の説明文の :名前: も、絵文字になる', async () => {
+  const html = (await markdownToHtml('![](./wide.png) ![](./tall.png)\n*ラフ* *:index_pointing_at_the_viewer:*\n', { fileURL, mdastPlugins: [emojiPlugin, breaksPlugin, imageWidthPlugin, imageRowPlugin] })).html;
+  assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['ラフ', '🫵']);
 });
 

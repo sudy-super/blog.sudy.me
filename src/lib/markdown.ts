@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { nameToEmoji } from 'gemoji';
 import katex from 'katex';
 import { defineMdastPlugin, type MdastVisitorFn } from 'satteri';
 import sharp from 'sharp';
@@ -61,6 +62,17 @@ export const imageWidthPlugin = defineMdastPlugin({
     const match = node.alt?.match(/^(.*)\|(\d+)$/);
     if (!match) return;
     return { ...node, alt: match[1], data: { ...node.data, hProperties: { width: Number(match[2]) } } };
+  },
+});
+
+// :名前: を絵文字にする (:tada: → 🎉)。名前の一覧は GitHub と同じ (gemoji)。一覧にない名前はそのまま。
+// 前後が英数字のとき (a:b:c、1:100:2) は変えない (GitHub は変えるが、技術記事で比や時刻が 🅱️ や 💯 に化けるのを防ぐ)。
+// コードの中は text ではないので、変わらない
+export const emojiPlugin = defineMdastPlugin({
+  name: 'emoji',
+  text(node) {
+    const value = node.value.replace(/(?<![a-zA-Z0-9]):([a-z0-9_+-]+):(?![a-zA-Z0-9])/g, (whole, name: string) => nameToEmoji[name] ?? whole);
+    if (value !== node.value) return { ...node, value };
   },
 });
 

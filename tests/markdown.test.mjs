@@ -6,14 +6,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { breaksPlugin, emojiPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
+import { breaksPlugin, emojiPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, notePlugin, tableCaptionPlugin } from '../src/lib/markdown.ts';
 
 // astro.config.mjs と同じ順
 const render = async (md) =>
   (
     await markdownToHtml(md, {
       features: { gfm: true, math: true },
-      mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin, listHeadingPlugin],
+      mdastPlugins: [mathPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin, listHeadingPlugin, notePlugin],
     })
   ).html;
 
@@ -28,6 +28,12 @@ test('数式の中に日本語をそのまま書くと失敗する ($10 から $
 
 test('段落の中の改行は、改行になる', async () => {
   assert.match(await render('1 行目\n2 行目\n'), /1 行目<br\s*\/?>\s*2 行目/);
+});
+
+test('※ で始まる段落は、2 行目以降を下げる注記になる', async () => {
+  assert.match(await render('※1 つ目\n※2 つ目\n'), /^<p class="note">※1 つ目<br\s*\/?>\s*※2 つ目<\/p>/);
+  assert.match(await render('- ※箇条書きの中\n\n  続き\n'), /<p class="note">※箇条書きの中<\/p>\s*<p>続き<\/p>/);
+  assert.ok(!(await render('途中の※は変えない\n')).includes('note'));
 });
 
 test('表の直前の、斜体だけの段落は、表の説明文になる (空行がなくても、引用の中でも)', async () => {

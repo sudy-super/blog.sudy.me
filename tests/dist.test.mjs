@@ -52,6 +52,12 @@ test('トップページの title は blog | sudy', () => {
   assert.match(read('dist/index.html'), /<title>blog \| sudy<\/title>/);
 });
 
+test('記事ページの題名と一覧の題名は、文節の間でだけ折り返せる (<wbr>)。文字は変わらない', () => {
+  const h1 = read('dist/zz-test-post/index.html').match(/<h1[^>]*>(.*?)<\/h1>/s)[1];
+  assert.equal(h1, '公開した<wbr>記事');
+  assert.ok(read('dist/index.html').includes('公開した<wbr>記事</span>'));
+});
+
 test('幅を指定した画像は、その幅で表示され、その幅と 2 倍 (高解像度の画面向け) の画像が配られる', () => {
   const img = read('dist/zz-test-post/index.html').match(/<img [^>]*alt="幅を指定した画像"[^>]*>/)?.[0];
   assert.ok(img, '画像がない');

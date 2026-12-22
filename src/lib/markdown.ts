@@ -85,6 +85,15 @@ export const listHeadingPlugin = defineMdastPlugin({
   },
 });
 
+// 「※」で始まる段落を注記にする (2 行目以降を「※」の後ろにそろえる。global.scss の .note)
+export const notePlugin = defineMdastPlugin({
+  name: 'note',
+  paragraph(node) {
+    const [first] = node.children;
+    if (first?.type === 'text' && first.value.startsWith('※') && !node.data) return { ...node, data: { hProperties: { className: ['note'] } } };
+  },
+});
+
 // 表の直前の、斜体だけの段落を、表の説明文にする (論文の慣習どおり、表の説明文は表の上)。
 // breaksPlugin のあとに通す (先に通すと、説明文の中の改行が改行にならない)
 export const tableCaptionPlugin = defineMdastPlugin({

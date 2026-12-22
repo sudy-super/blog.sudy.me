@@ -1,0 +1,9 @@
+---
+import { loadDefaultJapaneseParser } from 'budoux';
+
+// 題名を文節の間でだけ折り返せるよう、文節の間に <wbr> を入れる。CSS の phrase-title と組で使う
+const { text } = Astro.props as { text: string };
+const phrases = loadDefaultJapaneseParser().parse(text);
+---
+
+{phrases.map((phrase, i) => <>{i > 0 && <wbr />}{phrase}</>)}

@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import 'katex/dist/katex.min.css';
 import '../styles/prose.scss';
+import Phrases from '../components/Phrases.astro';
 import Layout from '../layouts/Layout.astro';
 import { displayDate, isoDate } from '../lib/date';
 import { staticPaths, type Post } from '../lib/posts';
@@ -23,7 +24,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   <div class="article-layout">
     <article>
       <header class="article__header">
-        <h1>{post.title}</h1>
+        <h1><Phrases text={post.title} /></h1>
         <p class="article__dates">
           <time datetime={isoDate(post.date)}>{displayDate(post.date)}</time>
           {
@@ -71,7 +72,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
               <path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path>
               <path d="M5 12v8h14v-8"></path>
             </svg>
-            シェア
+            <span>シェア</span>
           </button>
           <div class="share__menu" id="share-menu" hidden>
             <button type="button" class="share__item" data-share="copy">リンクをコピー</button>
@@ -114,6 +115,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
       font-weight: 700;
       line-height: 1.35;
       letter-spacing: -0.02em;
+      @include phrase-title;
     }
   }
 
@@ -143,6 +145,10 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
 
     &:hover {
       color: var(--color-text);
+    }
+
+    span {
+      @include label;
     }
 
     svg {
@@ -183,6 +189,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
     text-align: left;
     text-decoration: none;
     white-space: nowrap;
+    @include label(0.375rem);
 
     &:hover {
       background: var(--color-surface);
@@ -265,6 +272,7 @@ const image = post.image ? (await getImage({ src: post.image, width: 1200, forma
   }
 
   .toc__title {
+    @include label;
     font-weight: 700;
     color: var(--color-text);
   }

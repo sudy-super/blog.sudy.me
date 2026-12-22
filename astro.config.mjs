@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { createLinkCardPlugin } from './src/lib/link-card.ts';
-import { breaksPlugin, emojiPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, tableCaptionPlugin } from './src/lib/markdown.ts';
+import { breaksPlugin, emojiPlugin, imageRowPlugin, imageWidthPlugin, listHeadingPlugin, mathPlugin, notePlugin, tableCaptionPlugin } from './src/lib/markdown.ts';
 
 // 取得結果は書かない (保存するのは、公開した記事だけを読む scripts/post.mjs)
 const linkCardPlugin = createLinkCardPlugin({ cacheFile: 'src/data/link-cards.json', save: false });
@@ -46,7 +46,7 @@ export default defineConfig({
       },
       // linkCardPlugin は、改行の処理より前に URL だけの段落を見分ける
       // imageRowPlugin は breaksPlugin のあと (行の区切りで、画像の行と説明文の行を見分ける)
-      mdastPlugins: [linkCardPlugin, mathPlugin, emojiPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin, listHeadingPlugin, imageRowPlugin],
+      mdastPlugins: [linkCardPlugin, mathPlugin, emojiPlugin, breaksPlugin, tableCaptionPlugin, imageWidthPlugin, listHeadingPlugin, imageRowPlugin, notePlugin],
     }),
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark' },

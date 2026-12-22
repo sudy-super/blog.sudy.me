@@ -1,5 +1,28 @@
 @use 'variables' as *;
 
+// Noto Sans JP が届くまでの欧文。Arial の字幅と高さを Noto Sans JP に合わせ、届いたときに行がずれるのを防ぐ。
+// 和文は、代わりのフォントでも 1 字の幅が同じなので要らない。値の求め方は next/font と同じ
+// (size-adjust は、英文での出現の頻度で重み付けした平均の字幅の比)
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 400;
+  size-adjust: 105.2%;
+  ascent-override: 110.26%;
+  descent-override: 27.38%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 700;
+  size-adjust: 103.31%;
+  ascent-override: 112.28%;
+  descent-override: 27.88%;
+  line-gap-override: 0%;
+}
+
 :root {
   --color-bg: #fafbfd;
   // 囲みの面 (目次、折りたたみ、インラインのコード、表の見出し)
@@ -38,6 +61,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  // 斜体のないフォント (和文) を、ブラウザに傾けさせない
+  font-synthesis-style: none;
   scroll-behavior: smooth;
   scroll-padding-top: $header-height;
 }
@@ -60,6 +85,9 @@ body {
   line-height: 1.85;
   line-break: strict;
   overflow-wrap: anywhere;
+  // 和文と欧文の間を少し空け、続いた約物の間を詰める
+  text-autospace: normal;
+  text-spacing-trim: normal;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -71,6 +99,43 @@ main {
 
 a {
   color: inherit;
+  text-underline-offset: 0.3em;
+}
+
+// 最後の行が 1、2 文字だけになるのを防ぐ
+p {
+  text-wrap: pretty;
+
+  // Safari の pretty は、和文のどの行も短くする (https://bugs.webkit.org/show_bug.cgi?id=332074)。この条件に合うのは Safari だけ
+  @supports (hanging-punctuation: first) {
+    text-wrap: wrap;
+  }
+}
+
+// 収まらない句読点を行の外に出す (Safari だけが対応)
+p,
+li {
+  hanging-punctuation: allow-end;
+}
+
+.note {
+  text-indent: 1em hanging each-line;
+}
+
+// 和文には斜体がないので、少し太くして強調する。もともと太い所では、細くしない
+em {
+  font-style: normal;
+
+  &:not(:is(strong, h2, h3, h4, th, summary) *) {
+    font-weight: 500;
+  }
+}
+
+// 等幅の列がずれないようにする
+pre,
+code {
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
 }
 
 :focus-visible {

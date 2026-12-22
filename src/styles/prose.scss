@@ -27,6 +27,10 @@
     font-weight: 700;
     line-height: 1.5;
     letter-spacing: -0.01em;
+    // 文節の間で折り返す (Chrome だけが対応)
+    word-break: auto-phrase;
+    text-wrap: balance;
+    font-feature-settings: 'palt';
   }
 
   h2 {
@@ -59,7 +63,6 @@
   a {
     color: var(--color-accent);
     text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
 
     &:hover {
       text-decoration-thickness: 2px;
@@ -118,7 +121,7 @@
     display: block;
     text-align: center;
     font-size: $text-small;
-    font-style: normal;
+    font-weight: 400;
     line-height: 1.6;
     color: var(--color-muted);
   }

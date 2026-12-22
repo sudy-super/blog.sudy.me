@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { displayDate, isoDate } from '../lib/date';
+import Phrases from './Phrases.astro';
 import type { Post } from '../lib/posts';
 
 const { post } = Astro.props as { post: Post };
@@ -17,7 +18,7 @@ const { post } = Astro.props as { post: Post };
   <span class="post-card__meta">
     <time datetime={isoDate(post.date)}>{displayDate(post.date)}</time>
   </span>
-  <span class="post-card__title">{post.title}</span>
+  <span class="post-card__title"><Phrases text={post.title} /></span>
 </a>
 
 <style lang="scss">
@@ -56,6 +57,7 @@ const { post } = Astro.props as { post: Post };
     font-weight: 700;
     line-height: 1.55;
     letter-spacing: -0.01em;
+    @include phrase-title;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

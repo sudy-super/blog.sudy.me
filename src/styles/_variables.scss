@@ -26,12 +26,27 @@ $text-h2-narrow: 1.5rem; // 24px
 $text-h3-narrow: 1.25rem; // 20px
 $text-code-narrow: 0.8125rem; // 13px。狭い画面のコードブロック
 
-$font-sans: 'Noto Sans JP', sans-serif;
+$font-sans: 'Noto Sans JP', 'Noto Sans JP Fallback', sans-serif;
 $font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
 @mixin focus-ring {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+// 題名。文節の間 (Phrases.astro の <wbr>) でだけ折り返し、行の長さをそろえ、かなと約物の空きを詰める
+@mixin phrase-title {
+  word-break: keep-all;
+  text-wrap: balance;
+  font-feature-settings: 'palt';
+}
+
+// 小さなラベル。文字の箱を大文字の上端からベースラインまでに縮め、縮めた分を余白に足して、高さを変えずに字を上下の中央に置く
+@mixin label($padding: 0px) {
+  @supports (text-box: trim-both cap alphabetic) {
+    padding-block: calc(#{$padding} + (1lh - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 // 注釈の吹き出しとシェアのメニュー。枠線も輪郭もなく、近くて濃い影が縁を、遠くて薄い影が高さを示す

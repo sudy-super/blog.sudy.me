@@ -115,6 +115,28 @@ test('| がなく、説明文が 1 つなら、並べた画像全体の説明文
   assert.match(html, /<\/div><figcaption>全体<\/figcaption><\/figure><\/div>\s*$/);
 });
 
+// 画像ごとに、付いた説明文 (なければ null) を並べる
+const captionsOf = (html) => html.split('<figure style="flex: ').slice(1).map((f) => f.match(/<figcaption>(.*?)<\/figcaption>/)?.[1] ?? null);
+
+test('説明文の行を | で区切って空けると、そこの画像は説明文なしになる', async () => {
+  const three = '![](./wide.png) ![](./tall.png) ![](./square.png)\n';
+  assert.deepEqual(captionsOf(await renderRow(`${three}*A* | | *C*\n`)), ['A', null, 'C']);
+  assert.deepEqual(captionsOf(await renderRow(`${three}| *B* |\n`)), [null, 'B', null]);
+  assert.deepEqual(captionsOf(await renderRow('![](./wide.png) ![](./tall.png)\n*A* |\n')), ['A', null]);
+  assert.deepEqual(captionsOf(await renderRow('![](./wide.png) ![](./tall.png)\n*A* | *B*\n')), ['A', 'B']);
+});
+
+test('組に分けた画像でも、説明文なしの組を作れる', async () => {
+  const html = await renderRow('![](./wide.png) ![](./tall.png) | ![](./square.png)\n| *後*\n');
+  assert.match(html, /<\/div><\/figure><figure style="flex: 1"><img [^>]*><figcaption>後<\/figcaption>/);
+  assert.equal(html.match(/<figcaption>/g).length, 1);
+});
+
+test('空けた説明文も数に入れ、合わないときや、1 つの区切りに 2 つ書いたときは止まる', async () => {
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) ![](./square.png)\n*A* |\n'), /画像が 3 枚.*説明文が 2 つ/);
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png)\n*A* *B* |\n'), /1 つの区切りに/);
+});
+
 test('説明文の数が合わないとき、| の片側に画像がないときは止まる', async () => {
   await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) ![](./square.png)\n*A* *B*\n'), /画像が 3 枚.*説明文が 2 つ/);
   await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) | ![](./square.png)\n*A* *B* *C*\n'), /2 組.*説明文が 3 つ/);

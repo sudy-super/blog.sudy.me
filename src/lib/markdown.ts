@@ -102,22 +102,22 @@ export const tableCaptionPlugin = defineMdastPlugin({
 // 各 figure の flex を縦横の比 (幅 / 高さ) にすると、幅が縦横の比に比例して配られ、高さがそろう。
 // 次の行の斜体が説明文になる。画像と同じ数なら画像ごと、1 つなら全体、画像の行を | で区切ると区切った組ごと
 // (![](./a.png) ![](./b.png) | ![](./c.png) の次の行に *a と b* *c*)。
+// 説明文の行も | で区切ると、空けたところは説明文なしになる (*a* | | *c*)。
 // 段落は行ごとに読む。空行なしで続けて書いた前後の行 (文や 1 枚の画像) は、ふつうの段落として残す
-const blank = (node: PhrasingContent) => node.type === 'text' && !node.value.trim();
-const only = <T extends PhrasingContent['type']>(line: PhrasingContent[], type: T) => {
-  const nodes = line.filter((n) => !blank(n));
-  return nodes.length && nodes.every((n) => n.type === type) ? (nodes as Extract<PhrasingContent, { type: T }>[]) : null;
-};
-
-// 画像だけの行を、| で区切った組に分ける。ほかの文字が混ざる行は null
-const imageGroups = (line: PhrasingContent[]) => {
-  const groups: Image[][] = [[]];
-  for (const node of line) {
-    if (node.type === 'image') groups.at(-1)!.push(node);
+// type だけの行を、| で区切った組に分ける。ほかの文字が混ざる行と、type がない行は null
+const splitLine = <T extends 'image' | 'emphasis'>(line: PhrasingContent[] | undefined, type: T) => {
+  type Item = Extract<PhrasingContent, { type: T }>;
+  const groups: Item[][] = [[]];
+  for (const node of line ?? []) {
+    if (node.type === type) groups.at(-1)!.push(node as Item);
     else if (node.type === 'text' && /^[\s|]*$/.test(node.value)) for (const _ of node.value.matchAll(/\|/g)) groups.push([]);
     else return null;
   }
-  return groups.flat().length >= 2 ? groups : null;
+  return groups.flat().length ? groups : null;
+};
+const imageGroups = (line: PhrasingContent[]) => {
+  const groups = splitLine(line, 'image');
+  return groups && groups.flat().length >= 2 ? groups : null;
 };
 
 const IMAGE_GAP = 0.75; // rem。prose.scss の .image-row の gap と同じ
@@ -131,10 +131,13 @@ export const imageRowPlugin = defineMdastPlugin({
     for (const child of node.children) child.type === 'break' ? lines.push([]) : lines.at(-1)!.push(child);
     if (!lines.some(imageGroups)) return;
 
-    const row = async (written: Image[][], captions: Emphasis[]) => {
+    const row = async (written: Image[][], writtenCaptions: Emphasis[][]) => {
       const images = written.flat();
       const urls = images.map((i) => i.url).join(' ');
       if (written.some((group) => !group.length)) throw new Error(`横に並べた画像の | の前か後ろに、画像がありません: ${urls}`);
+      if (writtenCaptions.length > 1 && writtenCaptions.some((cell) => cell.length > 1)) throw new Error(`説明文の行の | の 1 つの区切りに、説明文が 2 つ以上あります: ${urls}`);
+      // | で区切った行は、空けたところ (undefined) も 1 つと数える
+      const captions = writtenCaptions.length > 1 ? writtenCaptions.map((cell) => cell.at(0)) : writtenCaptions.flat();
       // | がなければ、説明文が 1 つのときは全体で 1 組、ほかは 1 枚ずつの組
       const groups = written.length > 1 ? written : captions.length === 1 ? [images] : images.map((image) => [image]);
       if (captions.length && captions.length !== groups.length)
@@ -152,7 +155,8 @@ export const imageRowPlugin = defineMdastPlugin({
               return width! / height!;
             }),
           );
-          const caption = captions[i] ? [{ type: 'figcaption', children: captions[i].children, data: { hName: 'figcaption' } }] : [];
+          const text = captions[i];
+          const caption = text ? [{ type: 'figcaption', children: text.children, data: { hName: 'figcaption' } }] : [];
           if (group.length === 1) return figure(`${round(ratios[0])}`, [group[0], ...caption]);
           // 幅の基準を組の中のすき間の合計にすると、残りの幅が縦横の比で配られ、ほかの組とも高さがそろう
           const flex = `${round(ratios.reduce((a, b) => a + b))} 1 ${IMAGE_GAP * (group.length - 1)}rem`;
@@ -175,7 +179,7 @@ export const imageRowPlugin = defineMdastPlugin({
         text.push(lines[i]);
         continue;
       }
-      const captions = (lines[i + 1] && only(lines[i + 1], 'emphasis')) as Emphasis[] | null;
+      const captions = splitLine(lines[i + 1], 'emphasis');
       if (captions) i++;
       flush();
       blocks.push(await row(groups, captions ?? []));

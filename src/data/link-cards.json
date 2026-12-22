@@ -1,4 +1,9 @@
 {
+  "https://adventar.org/calendars/13396": {
+    "kind": "adventar",
+    "url": "https://adventar.org/calendars/13396",
+    "height": 362
+  },
   "https://colab.research.google.com/drive/1DOY-pEH5nr7X6Tb9x58seOOWGuybFwCb": {
     "kind": "card",
     "url": "https://colab.research.google.com/drive/1DOY-pEH5nr7X6Tb9x58seOOWGuybFwCb",

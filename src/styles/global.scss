@@ -85,8 +85,10 @@ body {
   line-height: 1.85;
   line-break: strict;
   overflow-wrap: anywhere;
-  // 和文と欧文の間を少し空け、続いた約物の間を詰める
-  text-autospace: normal;
+  // 和文と欧文の間は空けない (行が数 px 長くなり、行の終わりの 1、2 字が次の行へ送られて、右端がそろわなくなる)。
+  // 仕様の初期値は normal なので、書いておく
+  text-autospace: no-autospace;
+  // 続いた約物の間を詰める
   text-spacing-trim: normal;
   -webkit-font-smoothing: antialiased;
 }
@@ -100,16 +102,6 @@ main {
 a {
   color: inherit;
   text-underline-offset: 0.3em;
-}
-
-// 最後の行が 1、2 文字だけになるのを防ぐ
-p {
-  text-wrap: pretty;
-
-  // Safari の pretty は、和文のどの行も短くする (https://bugs.webkit.org/show_bug.cgi?id=332074)。この条件に合うのは Safari だけ
-  @supports (hanging-punctuation: first) {
-    text-wrap: wrap;
-  }
 }
 
 // 収まらない句読点を行の外に出す (Safari だけが対応)
@@ -134,7 +126,6 @@ em {
 // 等幅の列がずれないようにする
 pre,
 code {
-  text-autospace: no-autospace;
   text-spacing-trim: space-all;
 }
 

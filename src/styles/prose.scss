@@ -128,12 +128,17 @@
     margin-top: 0.75rem;
   }
 
-  // 同じ行に書いた画像を、高さをそろえて横に並べる (src/lib/markdown.ts の imageRowPlugin。figure の flex は縦横の比)
+  // 同じ行に書いた画像を、高さをそろえて横に並べる (src/lib/markdown.ts の imageRowPlugin。figure の flex は縦横の比)。
+  // 何枚かで 1 つの説明文の組は、figure の中に .image-row が入れ子になる
   .image-row {
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
     margin: 1.5rem 0;
+
+    .image-row {
+      margin: 0;
+    }
 
     figure {
       min-width: 0;

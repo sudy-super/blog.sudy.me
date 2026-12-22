@@ -100,7 +100,8 @@ export const tableCaptionPlugin = defineMdastPlugin({
 
 // 同じ行に空白で区切って書いた画像 (2 枚以上) を、高さをそろえて横に並べる。
 // 各 figure の flex を縦横の比 (幅 / 高さ) にすると、幅が縦横の比に比例して配られ、高さがそろう。
-// 次の行に斜体を同じ数だけ並べると、画像ごとの説明文になる (![](./a.png) ![](./b.png) の次の行に *A* *B*)。
+// 次の行の斜体が説明文になる。画像と同じ数なら画像ごと、1 つなら全体、画像の行を | で区切ると区切った組ごと
+// (![](./a.png) ![](./b.png) | ![](./c.png) の次の行に *a と b* *c*)。
 // 段落は行ごとに読む。空行なしで続けて書いた前後の行 (文や 1 枚の画像) は、ふつうの段落として残す
 const blank = (node: PhrasingContent) => node.type === 'text' && !node.value.trim();
 const only = <T extends PhrasingContent['type']>(line: PhrasingContent[], type: T) => {
@@ -108,24 +109,57 @@ const only = <T extends PhrasingContent['type']>(line: PhrasingContent[], type: 
   return nodes.length && nodes.every((n) => n.type === type) ? (nodes as Extract<PhrasingContent, { type: T }>[]) : null;
 };
 
+// 画像だけの行を、| で区切った組に分ける。ほかの文字が混ざる行は null
+const imageGroups = (line: PhrasingContent[]) => {
+  const groups: Image[][] = [[]];
+  for (const node of line) {
+    if (node.type === 'image') groups.at(-1)!.push(node);
+    else if (node.type === 'text' && /^[\s|]*$/.test(node.value)) for (const _ of node.value.matchAll(/\|/g)) groups.push([]);
+    else return null;
+  }
+  return groups.flat().length >= 2 ? groups : null;
+};
+
+const IMAGE_GAP = 0.75; // rem。prose.scss の .image-row の gap と同じ
+const imageRow = (children: object[]) => ({ type: 'imageRow', children, data: { hName: 'div', hProperties: { className: ['image-row'] } } });
+const figure = (flex: string, children: object[]) => ({ type: 'figure', children, data: { hName: 'figure', hProperties: { style: `flex: ${flex}` } } });
+
 export const imageRowPlugin = defineMdastPlugin({
   name: 'image-row',
   async paragraph(node, ctx) {
     const lines: PhrasingContent[][] = [[]];
     for (const child of node.children) child.type === 'break' ? lines.push([]) : lines.at(-1)!.push(child);
-    if (!lines.some((line) => (only(line, 'image')?.length ?? 0) >= 2)) return;
+    if (!lines.some(imageGroups)) return;
 
-    const row = async (images: Image[], captions: Emphasis[]) => {
-      if (captions.length && captions.length !== images.length)
-        throw new Error(`横に並べた画像が ${images.length} 枚あるのに、説明文が ${captions.length} つです: ${images.map((i) => i.url).join(' ')}`);
+    const row = async (written: Image[][], captions: Emphasis[]) => {
+      const images = written.flat();
+      const urls = images.map((i) => i.url).join(' ');
+      if (written.some((group) => !group.length)) throw new Error(`横に並べた画像の | の前か後ろに、画像がありません: ${urls}`);
+      // | がなければ、説明文が 1 つのときは全体で 1 組、ほかは 1 枚ずつの組
+      const groups = written.length > 1 ? written : captions.length === 1 ? [images] : images.map((image) => [image]);
+      if (captions.length && captions.length !== groups.length)
+        throw new Error(
+          written.length > 1
+            ? `横に並べた画像が | で ${groups.length} 組に分かれているのに、説明文が ${captions.length} つです: ${urls}`
+            : `横に並べた画像が ${images.length} 枚あるのに、説明文が ${captions.length} つです。何枚かで 1 つの説明文にするときは、画像の行を | で区切ってください: ${urls}`,
+        );
+      const round = (n: number) => Number(n.toFixed(4));
       const figures = await Promise.all(
-        images.map(async (image, i) => {
-          const { width, height } = await sharp(fileURLToPath(new URL(image.url, ctx.fileURL))).metadata();
+        groups.map(async (group, i) => {
+          const ratios = await Promise.all(
+            group.map(async (image) => {
+              const { width, height } = await sharp(fileURLToPath(new URL(image.url, ctx.fileURL))).metadata();
+              return width! / height!;
+            }),
+          );
           const caption = captions[i] ? [{ type: 'figcaption', children: captions[i].children, data: { hName: 'figcaption' } }] : [];
-          return { type: 'figure', children: [image, ...caption], data: { hName: 'figure', hProperties: { style: `flex: ${Number((width! / height!).toFixed(4))}` } } };
+          if (group.length === 1) return figure(`${round(ratios[0])}`, [group[0], ...caption]);
+          // 幅の基準を組の中のすき間の合計にすると、残りの幅が縦横の比で配られ、ほかの組とも高さがそろう
+          const flex = `${round(ratios.reduce((a, b) => a + b))} 1 ${IMAGE_GAP * (group.length - 1)}rem`;
+          return figure(flex, [imageRow(group.map((image, j) => figure(`${round(ratios[j])}`, [image]))), ...caption]);
         }),
       );
-      return { type: 'imageRow', children: figures, data: { hName: 'div', hProperties: { className: ['image-row'] } } };
+      return imageRow(figures) as Parameters<typeof ctx.replaceNode>[1];
     };
 
     // 横並びの行 (と、その次の説明文の行) 以外は、改行でつなぎ直して、ふつうの段落にする
@@ -136,15 +170,15 @@ export const imageRowPlugin = defineMdastPlugin({
       text = [];
     };
     for (let i = 0; i < lines.length; i++) {
-      const images = only(lines[i], 'image') as Image[] | null;
-      if (!images || images.length < 2) {
+      const groups = imageGroups(lines[i]);
+      if (!groups) {
         text.push(lines[i]);
         continue;
       }
       const captions = (lines[i + 1] && only(lines[i + 1], 'emphasis')) as Emphasis[] | null;
       if (captions) i++;
       flush();
-      blocks.push(await row(images, captions ?? []));
+      blocks.push(await row(groups, captions ?? []));
     }
     flush();
     ctx.replaceNode(node, blocks.flat());

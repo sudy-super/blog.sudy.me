@@ -95,8 +95,30 @@ test('次の行に斜体を同じ数だけ並べると、画像ごとの説明�
   assert.equal(html.match(/<figure /g).length, 3);
 });
 
-test('説明文の数が画像の数と違うと止まる', async () => {
-  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png)\n*説明 A*\n'), /説明文が 1 つ/);
+// 組の中の画像は、入れ子の image-row で並べる。組の幅の基準に、組の中のすき間の合計を入れるので、組が違っても高さがそろう
+test('画像の行を | で区切ると、区切った組ごとに 1 つの説明文が付く', async () => {
+  const html = await renderRow('![](./square.png) ![](./square.png) ![](./wide.png) | ![](./tall.png) ![](./square.png)\n*前の 3 枚* *後の 2 枚*\n');
+  assert.deepEqual([...html.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map((m) => m[1]), ['前の 3 枚', '後の 2 枚']);
+  assert.match(html, /<figure style="flex: 3\.3333 1 1\.5rem"><div class="image-row">(<figure style="flex: [\d.]+"><img [^>]*><\/figure>){3}<\/div><figcaption>前の 3 枚/);
+  assert.match(html, /<figure style="flex: 1\.75 1 0\.75rem"><div class="image-row">(<figure style="flex: [\d.]+"><img [^>]*><\/figure>){2}<\/div><figcaption>後の 2 枚/);
+  assert.ok(!html.includes('|'));
+});
+
+test('1 枚だけの組と、複数枚の組を混ぜられる', async () => {
+  const html = await renderRow('![](./wide.png) | ![](./tall.png) ![](./square.png)\n*1 枚* *2 枚*\n');
+  assert.match(html, /<figure style="flex: 1\.3333"><img [^>]*><figcaption>1 枚<\/figcaption><\/figure><figure style="flex: 1\.75 1 0\.75rem">/);
+});
+
+test('| がなく、説明文が 1 つなら、並べた画像全体の説明文になる', async () => {
+  const html = await renderRow('![](./wide.png) ![](./tall.png) ![](./square.png)\n*全体*\n');
+  assert.equal(html.match(/<figcaption>/g).length, 1);
+  assert.match(html, /<\/div><figcaption>全体<\/figcaption><\/figure><\/div>\s*$/);
+});
+
+test('説明文の数が合わないとき、| の片側に画像がないときは止まる', async () => {
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) ![](./square.png)\n*A* *B*\n'), /画像が 3 枚.*説明文が 2 つ/);
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) | ![](./square.png)\n*A* *B* *C*\n'), /2 組.*説明文が 3 つ/);
+  await assert.rejects(async () => renderRow('![](./wide.png) ![](./tall.png) |\n*A*\n'), /\| の/);
 });
 
 test('別の行に書いた画像、1 枚だけの画像、文字が混ざった行は、横に並べない', async () => {
